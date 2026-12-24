@@ -102,3 +102,31 @@ export async function addPendingListing(host: User, changes: Record<string, stri
   await manage.submitListing(host, id);
   return id;
 }
+
+const { approveListing, saveChecks } = await import("../src/lib/listings/admin.ts");
+const bookings = await import("../src/lib/bookings/manage.ts");
+const { getManagedListing } = await import("../src/lib/listings/queries.ts");
+const { addDays, indiaDate } = await import("../src/lib/india-time.ts");
+
+export const openEveryDay = Object.fromEntries(
+  [0, 1, 2, 3, 4, 5, 6].flatMap((day) => [[`open_${day}`, "on"], [`opens_${day}`, "0"], [`closes_${day}`, "1440"]]),
+);
+
+/** A live podcast room, open all day, every day, at 1,200 an hour. */
+export async function addLiveListing(host: User, admin: User, changes: Record<string, string> = {}): Promise<string> {
+  const id = await addPendingListing(host, { ...openEveryDay, ...changes });
+  const { version } = (await getManagedListing(id, admin))!;
+  const passed = { phone_verified: true, id_seen: true, right_to_rent_seen: true, upi_name_matches: true, space_visited: true };
+  await saveChecks(admin, id, passed, "2026-12-01", version);
+  await approveListing(admin, id, version);
+  return id;
+}
+
+export const inDays = (days: number) => addDays(indiaDate(new Date()), days);
+
+/** Asks for two hours from noon, five days from now, unless told otherwise. */
+export const requestSlot = (guest: User, listingId: string, changes: Partial<import("../src/lib/bookings/manage.ts").BookingRequest> = {}) =>
+  bookings.requestBooking(guest, listingId, {
+    date: inDays(5), start: 12 * 60, hours: 2, people: 2, purpose: "Recording an episode", extras: [],
+    expectedTotal: (changes.hours ?? 2) * 1200, ...changes,
+  });

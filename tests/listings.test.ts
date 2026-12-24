@@ -5,6 +5,8 @@ import {
 } from "./helpers.ts";
 import type { User } from "../src/lib/auth.ts";
 import { db } from "../src/lib/db.ts";
+import { weekdayOf } from "../src/lib/format.ts";
+import { addDays, indiaDate } from "../src/lib/india-time.ts";
 import { approveListing, getReview, listForReview, requestChanges, saveChecks } from "../src/lib/listings/admin.ts";
 import * as manage from "../src/lib/listings/manage.ts";
 import { getListing, getManagedListing, getPhoto, listHostListings, searchListings } from "../src/lib/listings/queries.ts";
@@ -236,7 +238,9 @@ test("search filters by type, area, open day and price", async () => {
   assert.deepEqual(await titles({ area: "okhla" }), ["Dear in Okhla"]);
   assert.deepEqual(await titles({ maxPrice: 500 }), ["Cheap in Saket"]);
   assert.deepEqual(await titles({ type: "kitchen" }), []);
-  assert.equal((await titles({ date: "2026-12-28" })).length, 2, "open on Monday");
-  assert.deepEqual(await titles({ date: "2026-12-29" }), [], "closed on Tuesday");
+  const inTwoDays = addDays(indiaDate(new Date()), 2);
+  const nextMonday = addDays(inTwoDays, (8 - weekdayOf(inTwoDays)) % 7);
+  assert.equal((await titles({ date: nextMonday })).length, 2, "open on Monday");
+  assert.deepEqual(await titles({ date: addDays(nextMonday, 1) }), [], "closed on Tuesday");
   assert.deepEqual(await titles({ page: 2 }), []);
 });

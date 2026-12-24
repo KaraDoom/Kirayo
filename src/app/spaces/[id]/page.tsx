@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { ListingDetails, PriceList } from "@/components/listing-details";
@@ -36,7 +37,7 @@ export default async function ListingPage({ params }: PageProps<"/spaces/[id]">)
       )}
       {listing.is_demo && (
         <p className="mb-6 rounded-control bg-paper-3 px-4 py-3">
-          <strong>This is a demo listing.</strong> The space isn&apos;t real and can&apos;t be booked.
+          <strong>This is a demo listing.</strong> The space isn&apos;t real. You can try a booking, but don&apos;t send any money.
         </p>
       )}
 
@@ -56,7 +57,14 @@ export default async function ListingPage({ params }: PageProps<"/spaces/[id]">)
         <aside aria-label="Price" className="lg:order-2">
           <div className="well p-5 sm:p-6 lg:sticky lg:top-6">
             <PriceList listing={listing} />
-            <p className="mt-4 border-t border-rule pt-4 text-sm">Booking requests aren&apos;t open yet.</p>
+            {listing.status === "live" && (
+              <>
+                <Link href={`/spaces/${listing.id}/book`} className="btn btn-primary mt-5 w-full">
+                  Request to book
+                </Link>
+                <p className="mt-3 text-sm text-ink-2">Nothing to pay until the host accepts.</p>
+              </>
+            )}
           </div>
         </aside>
         <div className="min-w-0">

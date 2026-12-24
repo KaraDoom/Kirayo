@@ -1,3 +1,4 @@
+import { bookingStatuses, type BookingStatus } from "@/lib/bookings/status";
 import { statusLabels, type ListingStatus } from "@/lib/listings/schema";
 
 const styles: Record<ListingStatus, string> = {
@@ -11,6 +12,18 @@ const styles: Record<ListingStatus, string> = {
 
 export const StatusTag = ({ status }: { status: ListingStatus }) => (
   <span className={`tag ${styles[status]}`}>{statusLabels[status]}</span>
+);
+
+const bookingStyles: Partial<Record<BookingStatus, string>> = {
+  requested: "",
+  accepted: "tag-warn",
+  advance_marked: "",
+  confirmed: "tag-in",
+  completed: "tag-in",
+};
+
+export const BookingTag = ({ status }: { status: BookingStatus }) => (
+  <span className={`tag ${bookingStyles[status] ?? "tag-out"}`}>{bookingStatuses[status]}</span>
 );
 
 export const DemoTag = () => <span className="tag tag-on">Demo</span>;

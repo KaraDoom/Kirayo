@@ -1,7 +1,10 @@
 import "server-only";
 import type { User } from "../auth.ts";
 import { db, type Db } from "../db.ts";
+import { settleAllDeadlines } from "../bookings/deadlines.ts";
+import { startTimes } from "../bookings/rules.ts";
 import { weekdayOf } from "../format.ts";
+import { addDays, indiaTime } from "../india-time.ts";
 import { settings } from "../../config/settings.ts";
 import type { Charge, Hours, KitchenDetails, ListingStatus, ListingType, PodcastDetails } from "./schema.ts";
 
@@ -50,18 +53,21 @@ const publicColumns = `
   coalesce((select json_agg(json_build_object('id', p.id, 'width', p.width, 'height', p.height) order by p.position)
               from listing_photos p where p.listing_id = l.id), '[]') as photos`;
 
+/** A paused or removed host's listings are hidden without changing them. */
+const hostIsActive = "exists (select 1 from users h where h.id = l.host_id and h.status = 'active')";
+
 const canManage = (user: User | null, hostId: string) => !!user && (user.is_admin || user.id === hostId);
 
 /** A live listing for anyone, or any listing for its host and admins. */
 export async function getListing(id: string, viewer: User | null): Promise<Listing | null> {
   if (!isId(id)) return null;
-  const { rows } = await db().query<Listing & { host_id: string }>(
-    `select ${publicColumns}, l.host_id from listings l where l.id = $1`,
+  const { rows } = await db().query<Listing & { host_id: string; is_public: boolean }>(
+    `select ${publicColumns}, l.host_id, l.status = 'live' and ${hostIsActive} as is_public from listings l where l.id = $1`,
     [id],
   );
   if (!rows[0]) return null;
-  const { host_id, ...listing } = rows[0];
-  return listing.status === "live" || canManage(viewer, host_id) ? (listing as Listing) : null;
+  const { host_id, is_public, ...listing } = rows[0];
+  return is_public || canManage(viewer, host_id) ? (listing as Listing) : null;
 }
 
 export type ManagedListing = Listing & {
@@ -119,9 +125,29 @@ export type SearchFilters = {
   page?: number;
 };
 
+/** Live listings with at least one start time left for their shortest booking. */
+async function listingsFreeOn(date: string): Promise<string[]> {
+  await settleAllDeadlines();
+  const { rows } = await db().query<{ id: string; type: ListingType; minimum_hours: number; hours: Hours; busy: { from: string; to: string }[] }>(
+    `select l.id, l.type, l.minimum_hours,
+            json_build_object('weekday', h.weekday, 'opens_min', h.opens_min, 'closes_min', h.closes_min) as hours,
+            coalesce((select json_agg(json_build_object('from', lower(o.during), 'to', upper(o.during)))
+                        from listing_holds o where o.listing_id = l.id and o.during && tstzrange($2, $3)), '[]') as busy
+       from listings l join listing_hours h on h.listing_id = l.id and h.weekday = $1 where l.status = 'live'`,
+    [weekdayOf(date), indiaTime(date, 0), indiaTime(addDays(date, 2), 0)],
+  );
+  const now = new Date();
+  return rows
+    .filter((row) => {
+      const busy = row.busy.map((hold) => ({ from: new Date(hold.from), to: new Date(hold.to) }));
+      return startTimes({ type: row.type, hours: [row.hours] }, date, row.minimum_hours, busy, now).length > 0;
+    })
+    .map((row) => row.id);
+}
+
 export async function searchListings(filters: SearchFilters): Promise<{ total: number; cards: ListingCard[] }> {
   const values: unknown[] = [];
-  const where = ["l.status = 'live'"];
+  const where = ["l.status = 'live'", hostIsActive];
   const add = (condition: (placeholder: string) => string, value: unknown) => {
     values.push(value);
     where.push(condition(`$${values.length}`));
@@ -129,12 +155,7 @@ export async function searchListings(filters: SearchFilters): Promise<{ total: n
   if (filters.type) add((p) => `l.type = ${p}`, filters.type);
   if (filters.area) add((p) => `l.area = ${p}`, filters.area);
   if (filters.maxPrice) add((p) => `l.hourly_price_inr <= ${p}`, filters.maxPrice);
-  if (filters.date) {
-    add(
-      (p) => `exists (select 1 from listing_hours h where h.listing_id = l.id and h.weekday = ${p})`,
-      weekdayOf(filters.date),
-    );
-  }
+  if (filters.date) add((p) => `l.id = any(${p})`, await listingsFreeOn(filters.date));
   const condition = where.join(" and ");
   const count = await db().query<{ total: number }>(
     `select count(*)::int as total from listings l where ${condition}`,

@@ -7,6 +7,7 @@ export async function SiteHeader() {
   const links = [
     { href: "/search", label: "Find a space" },
     { href: "/how-it-works", label: "How it works" },
+    ...(user ? [{ href: "/bookings", label: "My bookings" }] : []),
     { href: "/host", label: user ? "Your spaces" : "List your space" },
     ...(user?.is_admin ? [{ href: "/admin/listings", label: "Admin" }] : []),
     user ? { href: "/account", label: "Account" } : { href: "/sign-in", label: "Sign in" },

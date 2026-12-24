@@ -1,4 +1,5 @@
 import { settings } from "../config/settings.ts";
+import { minutesInIndia } from "./india-time.ts";
 
 const rupees = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 export const formatInr = (amount: number) => `₹${rupees.format(amount)}`;
@@ -47,3 +48,12 @@ export function parsePhone(input: string): string | null {
   const digits = input.replace(/[\s().-]/g, "").replace(/^(\+91|0091|91(?=\d{10}$)|0)/, "");
   return /^[6-9]\d{9}$/.test(digits) ? `+91${digits}` : null;
 }
+
+const slotDay = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: settings.timeZone });
+/** A booked slot as "Tue 29 Dec 2026, 12 pm to 2 pm". */
+export function formatSlot(from: Date, to: Date): string {
+  const end = minutesInIndia(to);
+  return `${slotDay.format(from).replaceAll(",", "")}, ${formatMinutes(minutesInIndia(from))} to ${formatMinutes(end === 0 ? 1440 : end)}`;
+}
+
+export const countOf = (total: number, one: string, many: string) => `${total} ${total === 1 ? one : many}`;

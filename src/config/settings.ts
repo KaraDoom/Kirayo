@@ -12,6 +12,10 @@ export const settings = {
 
   booking: {
     minimumNoticeHours: 12,
+    maxDaysAhead: 90,
+    maxHours: 12,
+    startEveryMinutes: 30,
+    maxOpenRequestsPerGuest: 10,
     hostReplyHours: 2,
     replyClosesHoursBeforeStart: 3,
     advancePercent: 30,

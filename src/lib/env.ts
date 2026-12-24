@@ -3,6 +3,9 @@ import { z } from "zod";
 
 type Source = Record<string, string | undefined>;
 
+/** Where links in emails and messages point. Netlify sets URL by itself. */
+export const siteUrl = (source: Source = process.env) => (source.APP_URL || source.URL || "http://localhost:3000").replace(/\/$/, "");
+
 /** Netlify Database sets NETLIFY_DB_URL by itself. DATABASE_URL wins when both are set. */
 export const databaseUrl = (source: Source = process.env) => source.DATABASE_URL || source.NETLIFY_DB_URL;
 
