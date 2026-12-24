@@ -49,6 +49,11 @@ export default async function HostPage() {
               <p className="text-muted">
                 {listingTypes[listing.type]}, {areaLabel(listing.area)}
               </p>
+              {listing.status === "paused" && (
+                <p className="mt-2 max-w-[60ch]">
+                  <strong>Paused.</strong> {listing.last_note} Kirayo will contact you.
+                </p>
+              )}
               {listing.status === "changes_needed" && listing.last_note && (
                 <p className="mt-2 max-w-[60ch]">
                   <strong>Kirayo asked:</strong> {listing.last_note}

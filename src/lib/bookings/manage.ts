@@ -9,7 +9,7 @@ import { indiaTime } from "../india-time.ts";
 import { aadhaarProblem, type Charge, type Hours, type ListingType } from "../listings/schema.ts";
 import { recordEvent, settleDeadlines } from "./deadlines.ts";
 import { payDeadline, priceFor, replyDeadline, slotFor, startTimes } from "./rules.ts";
-import type { BookingStatus } from "./status.ts";
+import type { BookingStatus, RefundStatus } from "./status.ts";
 
 const isId = (id: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
 
@@ -24,6 +24,8 @@ export type LockedBooking = {
   ends_at: Date;
   held_until: Date;
   advance_inr: number;
+  refund_status: RefundStatus;
+  refund_inr: number;
 };
 
 /**
@@ -42,7 +44,7 @@ export async function changeBooking<T>(
       (
         await client.query<LockedBooking>(
           `select b.id, b.listing_id, b.guest_id, l.host_id, l.status as listing_status, b.status, b.starts_at,
-                  b.ends_at, b.held_until, b.advance_inr
+                  b.ends_at, b.held_until, b.advance_inr, b.refund_status, b.refund_inr
              from bookings b join listings l on l.id = b.listing_id where b.id = $1 ${lock}`,
           [bookingId],
         )
@@ -107,15 +109,27 @@ async function addHold(client: PoolClient, listingId: string, from: Date, to: Da
   }
 }
 
-/** Turns away every waiting request that no longer fits. */
-async function declineOverlapping(client: PoolClient, listingId: string, from: Date, to: Date, actor: User) {
+const slotTaken = "The slot was taken.";
+
+/** Turns away waiting requests: those that overlap a time, or all of them. */
+async function declineWaiting(client: PoolClient, listingId: string, during: { from: Date; to: Date } | null, note: string, actor: User | null) {
   const { rows } = await client.query<{ id: string }>(
-    `update bookings set status = 'declined', closed_at = clock_timestamp(), close_note = 'The slot was taken.'
-      where listing_id = $1 and status = 'requested' and tstzrange(starts_at, held_until) && tstzrange($2, $3)
+    `update bookings set status = 'declined', closed_at = clock_timestamp(), close_note = $4
+      where listing_id = $1 and status = 'requested'
+        and ($2::timestamptz is null or tstzrange(starts_at, held_until) && tstzrange($2, $3))
       returning id`,
-    [listingId, from, to],
+    [listingId, during?.from ?? null, during?.to ?? null, note],
   );
-  for (const row of rows) await recordEvent(client, row.id, "declined", actor.id, "The slot was taken.");
+  for (const row of rows) await recordEvent(client, row.id, "declined", actor?.id ?? null, note);
+}
+
+/** Takes a listing off the site and turns away everyone still waiting. The listing must be locked. */
+export async function pauseListing(client: PoolClient, listingId: string, reason: string, actor: User | null): Promise<void> {
+  await client.query("update listings set status = 'paused', updated_at = now() where id = $1", [listingId]);
+  await client.query("insert into listing_decisions (listing_id, decision, note, decided_by) values ($1, 'paused', $2, $3)", [
+    listingId, reason, actor?.id ?? null,
+  ]);
+  await declineWaiting(client, listingId, null, "This space isn't taking bookings right now.", actor);
 }
 
 export type BookingRequest = {
@@ -219,8 +233,8 @@ export async function busyTimes(client: { query: PoolClient["query"] }, listingI
   return rows;
 }
 
-const isHost = (user: User) => (booking: LockedBooking) => booking.host_id === user.id;
-const isGuest = (user: User) => (booking: LockedBooking) => booking.guest_id === user.id;
+export const isHost = (user: User) => (booking: LockedBooking) => booking.host_id === user.id;
+export const isGuest = (user: User) => (booking: LockedBooking) => booking.guest_id === user.id;
 
 export async function acceptBooking(host: User, bookingId: string, checkedFree: boolean): Promise<void> {
   if (!checkedFree) throw new UserError("Tick that you've checked this slot is free.");
@@ -235,7 +249,7 @@ export async function acceptBooking(host: User, bookingId: string, checkedFree: 
     );
     if (!rowCount) throw new UserError("Add your UPI details before accepting requests.");
     await recordEvent(client, booking.id, "accepted", host.id);
-    await declineOverlapping(client, booking.listing_id, booking.starts_at, booking.held_until, host);
+    await declineWaiting(client, booking.listing_id, { from: booking.starts_at, to: booking.held_until }, slotTaken, host);
   });
 }
 
@@ -270,7 +284,7 @@ export async function blockTime(host: User, listingId: string, date: string, fro
     await lockOwnListing(client, host, listingId);
     await settleDeadlines(client, listingId);
     await addHold(client, listingId, start, end, null, note.trim() || null);
-    await declineOverlapping(client, listingId, start, end, host);
+    await declineWaiting(client, listingId, { from: start, to: end }, slotTaken, host);
   });
 }
 

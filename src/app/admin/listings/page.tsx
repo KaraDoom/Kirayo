@@ -10,12 +10,13 @@ import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Listing approvals" };
 
-const tabs: ListingStatus[] = ["pending", "changes_needed", "live", "draft"];
+const tabs: ListingStatus[] = ["pending", "changes_needed", "live", "paused", "draft"];
 
 const emptyText: Partial<Record<ListingStatus, string>> = {
   pending: "Nothing is waiting. New listings show up here when a host sends one for approval.",
   changes_needed: "No listings are waiting on their host.",
   live: "No listings are live yet. Approve one and it appears here.",
+  paused: "No listings are paused.",
   draft: "No drafts. Listings that hosts haven't finished show up here.",
 };
 

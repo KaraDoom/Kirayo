@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { formAction, readText, type FormState } from "@/lib/actions";
 import * as bookings from "@/lib/bookings/manage";
+import * as steps from "@/lib/bookings/steps";
 import { requireUser } from "@/lib/session";
 
 const path = (id: string) => `/bookings/${id}`;
@@ -54,3 +55,33 @@ export async function acceptBooking(id: string, _: FormState, form: FormData): P
 
 export const declineBooking = async (id: string) => step(id, (user) => bookings.declineBooking(user, id));
 export const withdrawRequest = async (id: string) => step(id, (user) => bookings.withdrawRequest(user, id));
+
+export async function markAdvancePaid(id: string, _: FormState, form: FormData): Promise<FormState> {
+  if (form.get("paid") !== "on") return { errors: { paid: "Tick this once you've sent the money." } };
+  return step(id, (user) => steps.markAdvancePaid(user, id, readText(form, "reference")));
+}
+
+export const confirmAdvance = async (id: string) => step(id, (user) => steps.confirmAdvance(user, id));
+export const reportAdvanceMissing = async (id: string) => step(id, (user) => steps.reportAdvanceMissing(user, id));
+export const cancelAsGuest = async (id: string, expectedRefund: number) => step(id, (user) => steps.cancelAsGuest(user, id, expectedRefund));
+export const cancelAsHost = async (id: string, _: FormState, form: FormData) =>
+  step(id, (user) => steps.cancelAsHost(user, id, readText(form, "reason")));
+export const markNoShow = async (id: string) => step(id, (user) => steps.markNoShow(user, id));
+export const markRefundSent = async (id: string, _: FormState, form: FormData) =>
+  step(id, (user) => steps.markRefundSent(user, id, readText(form, "reference")));
+export const markRefundReceived = async (id: string) => step(id, (user) => steps.markRefundReceived(user, id));
+export const reportRefundMissing = async (id: string) => step(id, (user) => steps.reportRefundMissing(user, id));
+
+const adminDecisions = {
+  confirm_advance: steps.adminConfirmAdvance,
+  release_slot: steps.adminReleaseSlot,
+  not_as_listed: steps.markNotAsListed,
+  waive_refund: steps.waiveRefund,
+};
+export type AdminDecision = keyof typeof adminDecisions;
+
+export async function decideAsAdmin(id: string, _: FormState, form: FormData): Promise<FormState> {
+  const decision = readText(form, "decision");
+  if (!Object.hasOwn(adminDecisions, decision)) return { errors: { decision: "Choose what to do." } };
+  return step(id, (user) => adminDecisions[decision as AdminDecision](user, id, readText(form, "note")));
+}

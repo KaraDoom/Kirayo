@@ -16,6 +16,9 @@ export const bookingStatuses = {
 
 export type BookingStatus = keyof typeof bookingStatuses;
 
+export type RefundStatus = "none" | "due" | "sent" | "received" | "waived";
+export const refundIsOpen = (status: RefundStatus) => status === "due" || status === "sent";
+
 /** The slot is kept for the guest in these. */
 export const heldStatuses: BookingStatus[] = ["accepted", "advance_marked", "confirmed"];
 export const isActive = (status: BookingStatus) => status === "requested" || heldStatuses.includes(status);

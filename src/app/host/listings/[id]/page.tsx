@@ -43,6 +43,11 @@ export default async function EditListingPage({ params }: PageProps<"/host/listi
             <strong>Kirayo asked:</strong> {listing.last_note}
           </p>
         )}
+        {listing.status === "paused" && (
+          <p className="mt-4 rounded-control bg-warn-soft px-4 py-3 text-warn-ink">
+            <strong>Paused.</strong> {listing.last_note} Kirayo will contact you.
+          </p>
+        )}
         {listing.status === "live" && !user.is_admin && (
           <p className="mt-4 rounded-control bg-warn-soft px-4 py-3 text-warn-ink">
             This listing is live. Saving any change takes it offline until Kirayo approves it again.

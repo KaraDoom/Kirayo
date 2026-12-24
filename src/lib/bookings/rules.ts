@@ -64,6 +64,17 @@ export const payDeadline = (acceptedAt: Date) => new Date(acceptedAt.getTime() +
 /** A share of a whole number of rupees, rounded to the nearest rupee. */
 const share = (amount: number, percent: number) => Math.floor((amount * percent + 50) / 100);
 
+/** What the guest gets back if they cancel now. An exact limit counts in the guest's favour. */
+export function refundIfGuestCancels(advance: number, startsAt: Date, now: Date): number {
+  const { fullRefundHoursBefore, partRefundHoursBefore, partRefundPercent } = settings.cancellation;
+  const notice = startsAt.getTime() - now.getTime();
+  if (notice >= fullRefundHoursBefore * HOUR) return advance;
+  if (notice >= partRefundHoursBefore * HOUR) return Math.ceil((advance * partRefundPercent) / 100);
+  return 0;
+}
+
+export const noShowFrom = (startsAt: Date) => new Date(startsAt.getTime() + settings.cancellation.noShowMinutes * MINUTE);
+
 export type PricedCharge = Charge & { total_inr: number };
 export type Price = { hours: number; space_inr: number; charges: PricedCharge[]; total_inr: number; advance_inr: number };
 

@@ -34,3 +34,12 @@ export async function requestChanges(id: string, _: FormState, form: FormData): 
     return {};
   });
 }
+
+export async function resume(id: string): Promise<FormState> {
+  const admin = await requireAdmin(path(id));
+  return formAction(async () => {
+    await review.resumeListing(admin, id);
+    revalidatePath(path(id));
+    return {};
+  });
+}

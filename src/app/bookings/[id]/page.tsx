@@ -10,8 +10,10 @@ import { getBooking, similarSpaces, type BookingView } from "@/lib/bookings/quer
 import type { BookingStatus } from "@/lib/bookings/status";
 import { countOf, formatPhone, formatSlot } from "@/lib/format";
 import { requireUser } from "@/lib/session";
+import { AdminSteps } from "./admin-steps";
 import { GuestSteps } from "./guest-steps";
 import { HostSteps } from "./host-steps";
+import { Refund } from "./refund";
 
 export const metadata: Metadata = { title: "Booking" };
 
@@ -22,6 +24,7 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
   const user = await requireUser(`/bookings/${id}`);
   const booking = await getBooking(id, user);
   if (!booking) notFound();
+  const now = new Date();
   const similar = booking.role === "guest" && needsAnotherSpace.includes(booking.status) ? await similarSpaces(booking) : null;
 
   return (
@@ -35,9 +38,11 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
       </div>
       <div className="mt-8 grid gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)]">
         <div className="grid min-w-0 content-start gap-14">
-          {booking.role === "guest" && <GuestSteps booking={booking} />}
-          {booking.role === "host" && <HostSteps booking={booking} />}
+          {booking.role === "guest" && <GuestSteps booking={booking} now={now} />}
+          {booking.role === "host" && <HostSteps booking={booking} now={now} />}
+          <Refund booking={booking} />
           <Facts booking={booking} />
+          {user.is_admin && <AdminSteps booking={booking} admin={user} />}
         </div>
         <section aria-label="Price" className="well self-start p-5 sm:p-6">
           <h2 className="mb-4 text-title">Price</h2>

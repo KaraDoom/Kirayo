@@ -158,3 +158,23 @@ export async function requestChanges(actor: User, listingId: string, note: strin
     );
   });
 }
+
+/** Ends a pause after a review. Goes live only if the checks and details still stand. */
+export async function resumeListing(actor: User, listingId: string): Promise<void> {
+  assertAdmin(actor);
+  await transaction(async (client) => {
+    const listing = await lockListing(client, listingId, actor);
+    if (listing.status !== "paused") throw new UserError("This listing isn't paused.");
+    const { rows } = await client.query<{ total: number }>(
+      "select count(*)::int as total from listing_checks where listing_id = $1 and passed",
+      [listingId],
+    );
+    const ready = rows[0]!.total === checkKeys.length && missingFields(listing).length === 0;
+    await client.query(
+      `update listings set status = $2, host_cancellations = 0, updated_at = now(),
+              submitted_at = case when $2 = 'pending' then now() else submitted_at end where id = $1`,
+      [listingId, ready ? "live" : "pending"],
+    );
+    await client.query("insert into listing_decisions (listing_id, decision, decided_by) values ($1, 'resumed', $2)", [listingId, actor.id]);
+  });
+}

@@ -8,6 +8,16 @@ const text: Partial<Record<BookingStatus, { guest: string; host: string }>> = {
     guest: "The advance wasn't marked as paid in time, so the slot was released.",
     host: "The guest didn't pay the advance in time. The slot is free again.",
   },
+  guest_cancelled: { guest: "You cancelled this booking.", host: "The guest cancelled this booking." },
+  host_cancelled: { guest: "The host cancelled this booking.", host: "You cancelled this booking." },
+  no_show: {
+    guest: "The host says you didn't arrive, so they keep the advance.",
+    host: "You marked that the guest didn't arrive. You keep the advance.",
+  },
+  not_as_listed: {
+    guest: "Kirayo agreed that the space wasn't as listed.",
+    host: "Kirayo found that the space wasn't as listed.",
+  },
   withdrawn: { guest: "You withdrew this request.", host: "The guest withdrew this request." },
 };
 

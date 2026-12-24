@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { approve, requestChanges, saveChecks } from "@/app/admin/actions";
+import { approve, requestChanges, resume, saveChecks } from "@/app/admin/actions";
 import { Form, SubmitButton, TextArea, TextField } from "@/components/form";
 import { ListingDetails, PriceList } from "@/components/listing-details";
 import { Page } from "@/components/page";
@@ -45,6 +45,16 @@ export default async function ReviewPage({ params }: PageProps<"/admin/listings/
         <Link href={`/spaces/${id}`} className="link inline-flex min-h-11 items-center">Preview</Link>
         <Link href={`/host/listings/${id}`} className="link inline-flex min-h-11 items-center">Edit listing</Link>
       </div>
+
+      {listing.status === "paused" && (
+        <div className="mt-6 rounded-control bg-warn-soft px-4 py-3 text-warn-ink">
+          <p><strong>Paused.</strong> {listing.last_note}</p>
+          <p className="mt-1">Talk to the host first. Resuming starts their count of cancellations again.</p>
+          <Form action={resume.bind(null, id)} className="mt-3">
+            <SubmitButton busy="Resuming…" className="btn">Resume listing</SubmitButton>
+          </Form>
+        </div>
+      )}
 
       <div className="mt-8 grid gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         <div className="min-w-0 lg:order-2">

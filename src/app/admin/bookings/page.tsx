@@ -5,13 +5,21 @@ import { Page } from "@/components/page";
 import {
   adminViewLabel, adminViews, countAdminBookings, listAdminBookings, replyReminderLink, type AdminBookingRow,
 } from "@/lib/bookings/admin";
+import { refundIsOpen } from "@/lib/bookings/status";
 import { formatInr, formatTime } from "@/lib/format";
 import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Bookings" };
 
+const deadline = (row: AdminBookingRow) => {
+  if (row.status === "requested") return `. Reply by ${formatTime(row.reply_by)}`;
+  if (row.refund_due_by && refundIsOpen(row.refund_status)) {
+    return `. ${formatInr(row.refund_inr)} refund ${row.refund_status === "sent" ? "marked as sent" : `due by ${formatTime(row.refund_due_by)}`}`;
+  }
+  return "";
+};
 const summary = (row: AdminBookingRow) =>
-  `${row.guest_name ?? "Guest"} with ${row.host_name ?? "host"}, ${formatInr(row.total_inr)}${row.status === "requested" ? `. Reply by ${formatTime(row.reply_by)}` : ""}`;
+  `${row.guest_name ?? "Guest"} with ${row.host_name ?? "host"}, ${formatInr(row.total_inr)}${deadline(row)}`;
 
 export default async function AdminBookingsPage({ searchParams }: PageProps<"/admin/bookings">) {
   const admin = await requireAdmin("/admin/bookings");

@@ -8,7 +8,7 @@ import { areas } from "../../config/areas.ts";
 import { settleAllDeadlines } from "./deadlines.ts";
 import { busyTimes } from "./manage.ts";
 import type { PricedCharge } from "./rules.ts";
-import type { BookingStatus } from "./status.ts";
+import { refundIsOpen, type BookingStatus, type RefundStatus } from "./status.ts";
 
 const isId = (id: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
 
@@ -39,6 +39,15 @@ type BookingRow = {
   pay_by: Date | null;
   closed_at: Date | null;
   close_note: string | null;
+  advance_marked_at: Date | null;
+  payment_reference: string | null;
+  advance_disputed_at: Date | null;
+  refund_inr: number;
+  refund_status: RefundStatus;
+  refund_due_by: Date | null;
+  refund_sent_at: Date | null;
+  refund_reference: string | null;
+  refund_received_at: Date | null;
   guest_name: string | null;
   host_name: string | null;
 };
@@ -66,16 +75,21 @@ export type BookingView = BookingRow & {
   host_phone: string | null;
 };
 
-/** The guest gets UPI details from acceptance, and the address only once confirmed. */
-export function privateFieldsFor(role: Role, status: BookingStatus, row: PrivateFields) {
+/**
+ * The guest gets UPI details from acceptance, and the address only once
+ * confirmed. The two sides get each other's number once confirmed, and while a
+ * refund is open so they can settle it.
+ */
+export function privateFieldsFor(role: Role, status: BookingStatus, refund: RefundStatus, row: PrivateFields) {
   const isConfirmed = status === "confirmed" || status === "completed";
   const seesPayment = role !== "guest" || status === "accepted" || status === "advance_marked" || status === "confirmed";
+  const seesPhone = isConfirmed || refundIsOpen(refund);
   const seesAddress = role !== "guest" || isConfirmed;
   return {
     payment: seesPayment && row.upi_id && row.upi_name ? { upi_id: row.upi_id, upi_name: row.upi_name } : null,
     address: seesAddress && row.address ? [row.address, row.landmark, row.pin_code].filter(Boolean).join(", ") : null,
-    guest_phone: role === "admin" || (role === "host" && isConfirmed) ? row.guest_phone : null,
-    host_phone: role === "admin" || (role === "guest" && isConfirmed) ? row.host_phone : null,
+    guest_phone: role === "admin" || (role === "host" && seesPhone) ? row.guest_phone : null,
+    host_phone: role === "admin" || (role === "guest" && seesPhone) ? row.host_phone : null,
   };
 }
 
@@ -83,6 +97,8 @@ const publicColumns = `
   b.id, b.listing_id, l.title as listing_title, l.type, l.area, l.is_demo, b.status, b.starts_at, b.ends_at, b.people,
   b.purpose, b.hours, b.hourly_price_inr, b.charges, b.total_inr, b.advance_inr, b.security_deposit_inr,
   b.overtime_price_inr, b.requested_at, b.reply_by, b.accepted_at, b.pay_by, b.closed_at, b.close_note,
+  b.advance_marked_at, b.payment_reference, b.advance_disputed_at, b.refund_inr, b.refund_status, b.refund_due_by,
+  b.refund_sent_at, b.refund_reference, b.refund_received_at,
   g.name as guest_name, h.name as host_name`;
 export const bookingFrom = `
   from bookings b join listings l on l.id = b.listing_id join users g on g.id = b.guest_id join users h on h.id = l.host_id`;
@@ -101,16 +117,16 @@ export async function getBooking(id: string, viewer: User): Promise<BookingView 
   const role = guest_id === viewer.id ? "guest" : host_id === viewer.id ? "host" : viewer.is_admin ? "admin" : null;
   if (!role) return null;
   const secrets = { guest_id, host_id, guest_phone, host_phone, upi_id, upi_name, address, landmark, pin_code };
-  return { ...booking, role, ...privateFieldsFor(role, booking.status, secrets) };
+  return { ...booking, role, ...privateFieldsFor(role, booking.status, booking.refund_status, secrets) };
 }
 
 export type BookingListRow = Pick<
   BookingRow,
-  "id" | "listing_title" | "type" | "area" | "status" | "starts_at" | "ends_at" | "people" | "total_inr" | "advance_inr" | "reply_by" | "pay_by" | "guest_name" | "purpose"
+  "id" | "listing_title" | "type" | "area" | "status" | "starts_at" | "ends_at" | "people" | "total_inr" | "advance_inr" | "reply_by" | "pay_by" | "guest_name" | "purpose" | "refund_inr" | "refund_status" | "refund_due_by"
 >;
 export const listColumns = `
   b.id, l.title as listing_title, l.type, l.area, b.status, b.starts_at, b.ends_at, b.people, b.total_inr, b.advance_inr,
-  b.reply_by, b.pay_by, g.name as guest_name, b.purpose`;
+  b.reply_by, b.pay_by, g.name as guest_name, b.purpose, b.refund_inr, b.refund_status, b.refund_due_by`;
 
 export async function listGuestBookings(guest: User): Promise<BookingListRow[]> {
   await settleAllDeadlines();
