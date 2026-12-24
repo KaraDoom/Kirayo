@@ -16,6 +16,10 @@ const schema = z.object({
   // gets a code without TEST_PASSWORD.
   SMS_PROVIDER: z.enum(["test", "private-test"], "must name a provider in src/lib/sms"),
   TEST_PASSWORD: z.string().optional(),
+  // Without one, emails are saved for admins to read and nothing is sent.
+  EMAIL_PROVIDER: z.enum(["test", "resend"], "must name a provider in src/lib/email").optional(),
+  EMAIL_FROM: z.string().optional(),
+  RESEND_API_KEY: z.string().optional(),
   ADMIN_PHONE: z
     .string()
     .regex(/^\+91[6-9]\d{9}$/, "must look like +919800000000")
@@ -28,12 +32,20 @@ export type Env = z.infer<typeof schema>;
 
 /** Throws with every problem named, so the app never starts half configured. */
 export function readEnv(source: Source = process.env): Env {
-  const parsed = schema.safeParse({ ...source, DATABASE_URL: databaseUrl(source) });
+  const parsed = schema.safeParse({ ...source, DATABASE_URL: databaseUrl(source), EMAIL_PROVIDER: source.EMAIL_PROVIDER || undefined });
   const problems = parsed.success
     ? []
     : parsed.error.issues.map((issue) => `${issue.path.join(".")} ${issue.message}`);
   if (source.NODE_ENV === "production" && source.SMS_PROVIDER === "test") {
     problems.push("SMS_PROVIDER is the test provider, which shows sign-in codes on screen. It can't run in production");
+  }
+  const sendsEmail = !!source.EMAIL_PROVIDER && source.EMAIL_PROVIDER !== "test";
+  if (source.NODE_ENV === "production" && source.SMS_PROVIDER !== "private-test" && !sendsEmail) {
+    problems.push("EMAIL_PROVIDER must be a real provider in production");
+  }
+  if (source.EMAIL_PROVIDER === "resend") {
+    if (!source.RESEND_API_KEY) problems.push("RESEND_API_KEY is required when EMAIL_PROVIDER is resend");
+    if (!source.EMAIL_FROM?.includes("@")) problems.push("EMAIL_FROM must be an address like Kirayo <bookings@example.com>");
   }
   if (source.SMS_PROVIDER === "private-test" && (source.TEST_PASSWORD ?? "").length < 16) {
     problems.push("TEST_PASSWORD must be at least 16 characters when SMS_PROVIDER is private-test");

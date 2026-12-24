@@ -2,6 +2,7 @@ import "server-only";
 import type { PoolClient } from "pg";
 import type { User } from "../auth.ts";
 import { transaction } from "../db.ts";
+import { queueEmail } from "../email/outbox.ts";
 import { NotAllowedError, UserError } from "../errors.ts";
 import { settings } from "../../config/settings.ts";
 import { getManagedListing, type ManagedListing } from "./queries.ts";
@@ -203,5 +204,8 @@ export async function submitListing(actor: User, id: string): Promise<void> {
     const missing = missingFields(listing);
     if (missing.length > 0) throw new UserError(`Still needed: ${missing.join(", ")}.`);
     await client.query("update listings set status = 'pending', submitted_at = now(), updated_at = now() where id = $1", [id]);
+    await queueEmail(client, "admins", {
+      subject: `${listing.title} is waiting for approval`, text: "A host sent a listing for approval.", path: `/admin/listings/${id}`,
+    });
   });
 }

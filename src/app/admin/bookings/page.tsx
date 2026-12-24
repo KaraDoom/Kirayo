@@ -34,6 +34,7 @@ export default async function AdminBookingsPage({ searchParams }: PageProps<"/ad
         label="Booking lists"
         tabs={adminViews.map((name) => ({ href: `/admin/bookings?view=${name}`, label: `${adminViewLabel(name)} (${counts[name]})`, current: name === view }))}
       />
+      <h2 className="sr-only">{adminViewLabel(view)}</h2>
       {rows.length === 0 ? (
         <p className="border-t border-ink py-8">Nothing here right now.</p>
       ) : (

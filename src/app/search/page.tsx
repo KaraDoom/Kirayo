@@ -52,9 +52,11 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       </div>
       {problems.length > 0 && <p className="mt-4 font-semibold text-error">{problems.join(" ")}</p>}
 
-      <h2 className="mt-10 mb-6 text-title" role="status">
-        {total} {noun}{total === 1 ? "" : "s"} {summary}
-      </h2>
+      <div role="status">
+        <h2 className="mt-10 mb-6 text-title">
+          {total} {noun}{total === 1 ? "" : "s"} {summary}
+        </h2>
+      </div>
       {cards.length > 0 ? (
         <ListingGrid cards={cards} />
       ) : (

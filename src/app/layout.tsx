@@ -21,9 +21,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         {process.env.SMS_PROVIDER === "private-test" && (
-          <p className="container-page bg-warn-soft py-2 text-sm font-semibold text-warn-ink">
+          <aside aria-label="Test site" className="container-page bg-warn-soft py-2 text-sm font-semibold text-warn-ink">
             Test site. Nothing here is real, so don&apos;t enter real details.
-          </p>
+          </aside>
         )}
         <SiteHeader />
         <main id="main" tabIndex={-1} className="flex-1">

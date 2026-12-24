@@ -4,6 +4,7 @@ import type { User } from "../auth.ts";
 import { settings } from "../../config/settings.ts";
 import { transaction } from "../db.ts";
 import { isId } from "../notes.ts";
+import { queueEmail } from "../email/outbox.ts";
 import { NotAllowedError, UserError } from "../errors.ts";
 import { formatInr, isCalendarDate } from "../format.ts";
 import { indiaTime } from "../india-time.ts";
@@ -128,6 +129,10 @@ export async function pauseListing(client: PoolClient, listingId: string, reason
   await client.query("insert into listing_decisions (listing_id, decision, note, decided_by) values ($1, 'paused', $2, $3)", [
     listingId, reason, actor?.id ?? null,
   ]);
+  const { rows } = await client.query<{ host_id: string; title: string }>("select host_id, title from listings where id = $1", [listingId]);
+  const { host_id: userId, title } = rows[0]!;
+  await queueEmail(client, { userId }, { subject: `${title} is paused`, text: `${reason} Guests can't see it until Kirayo reviews it.`, path: "/host" });
+  await queueEmail(client, "admins", { subject: `Review ${title}`, text: `${reason} The listing is paused until you resume it.`, path: `/admin/listings/${listingId}` });
   await declineWaiting(client, listingId, null, "This space isn't taking bookings right now.", actor);
 }
 

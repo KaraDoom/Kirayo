@@ -81,7 +81,7 @@ function ReportList({ reports }: { reports: AdminReport[] }) {
             <Form action={closeReport.bind(null, report.id)}>
               <TextArea
                 name="answer" label="Close with an answer" rows={3} maxLength={1000}
-                hint={report.kind === "listing" ? "Kept with the report." : "The person who reported it sees this."}
+                hint="The person who reported it sees this."
               />
               <div className="mt-3"><SubmitButton busy="Closing…" className="btn">Close report</SubmitButton></div>
             </Form>

@@ -1,6 +1,7 @@
 import "server-only";
 import type { PoolClient } from "pg";
 import { transaction } from "../db.ts";
+import { emailAboutBooking, type BookingEventName } from "./emails.ts";
 
 /**
  * Closes every request and unpaid advance whose time has passed. It runs before
@@ -26,8 +27,10 @@ export async function settleDeadlines(client: PoolClient, listingId?: string): P
 
 export const settleAllDeadlines = () => transaction((client) => settleDeadlines(client));
 
-export async function recordEvent(client: PoolClient, bookingId: string, event: string, actorId: string | null, note?: string | null) {
+/** Every step on a booking goes through here, so none can skip its history or its emails. */
+export async function recordEvent(client: PoolClient, bookingId: string, event: BookingEventName, actorId: string | null, note?: string | null) {
   await client.query("insert into booking_events (booking_id, event, actor_id, note) values ($1, $2, $3, $4)", [
     bookingId, event, actorId, note ?? null,
   ]);
+  await emailAboutBooking(client, bookingId, event);
 }

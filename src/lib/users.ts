@@ -3,6 +3,7 @@ import type { User } from "./auth.ts";
 import { recordEvent } from "./bookings/deadlines.ts";
 import { declineWaiting } from "./bookings/manage.ts";
 import { db, transaction } from "./db.ts";
+import { queueEmail } from "./email/outbox.ts";
 import { NotAllowedError, UserError } from "./errors.ts";
 import type { ListingStatus } from "./listings/schema.ts";
 import { cleanNote, isId } from "./notes.ts";
@@ -75,6 +76,9 @@ export async function actOnUser(admin: User, userId: string, action: UserAction,
     const status = statusAfter[action];
     if (status === target.status) throw new UserError(`This account is already ${status}.`);
     await client.query("insert into user_actions (user_id, action, note, admin_id) values ($1, $2, $3, $4)", [userId, action, text, admin.id]);
+    if (action === "warn") {
+      await queueEmail(client, { userId }, { subject: "A warning from Kirayo", text, path: "/account" });
+    }
     if (!status) return;
     await client.query("update users set status = $2 where id = $1", [userId, status]);
     if (status === "active") return;

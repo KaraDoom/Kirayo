@@ -73,6 +73,7 @@ const { rows } = await db().query<User>(
    returning id, phone, name, email, is_admin`,
 );
 const host = rows[0]!;
+await db().query("delete from bookings b using listings l where l.id = b.listing_id and l.host_id = $1 and l.is_demo", [host.id]);
 await db().query("delete from listings where host_id = $1 and is_demo", [host.id]);
 
 for (const { type, status, fields } of demos) {

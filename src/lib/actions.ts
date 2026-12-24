@@ -1,4 +1,6 @@
 import "server-only";
+import { after } from "next/server";
+import { deliverEmails } from "./email/outbox.ts";
 import { NotAllowedError, UserError } from "./errors.ts";
 
 export type FormState = {
@@ -11,6 +13,8 @@ export type FormState = {
 
 /** Turns problems a person can fix into form messages. Anything else is a real failure. */
 export async function formAction(run: () => Promise<FormState>): Promise<FormState> {
+  // Sent once the answer is on its way, so nobody waits for the email service.
+  after(() => deliverEmails().catch((error) => console.error("Sending emails failed", error)));
   try {
     return await run();
   } catch (error) {

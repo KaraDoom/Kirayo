@@ -4,11 +4,12 @@ import { settings } from "../config/settings.ts";
 import type { User } from "./auth.ts";
 import { changeBooking } from "./bookings/manage.ts";
 import { db, transaction, type Db } from "./db.ts";
+import { queueEmail } from "./email/outbox.ts";
 import { NotAllowedError, UserError } from "./errors.ts";
 import { HOUR } from "./india-time.ts";
 import { getListing } from "./listings/queries.ts";
 import { cleanNote, isId } from "./notes.ts";
-import { reportReasons } from "./report-reasons.ts";
+import { reasonLabel, reportReasons } from "./report-reasons.ts";
 
 export type ReportKind = "listing" | "booking" | "damage";
 
@@ -28,6 +29,7 @@ async function insertReport(client: Db, reporter: User, kind: ReportKind, listin
       "insert into reports (kind, listing_id, booking_id, reporter_id, reason, details) values ($1, $2, $3, $4, $5, $6) returning id",
       [kind, listingId, bookingId, reporter.id, reason, details],
     );
+    await queueEmail(client, "admins", { subject: `New report: ${reasonLabel(reason)}`, text: "Someone reported a problem.", path: "/admin/reports" });
     return rows[0]!.id;
   } catch (error) {
     if (error instanceof pg.DatabaseError && error.code === "23505") {
@@ -148,9 +150,16 @@ export async function listReports(admin: User, open: boolean): Promise<AdminRepo
 export async function closeReport(admin: User, reportId: string, answer: string): Promise<void> {
   if (!admin.is_admin || !isId(reportId)) throw new NotAllowedError();
   const text = cleanNote(answer, "Tell the person who reported it what you decided", 1000);
-  const { rowCount } = await db().query(
-    "update reports set answer = $2, closed_by = $3, closed_at = now() where id = $1 and closed_at is null",
-    [reportId, text, admin.id],
-  );
-  if (!rowCount) throw new UserError("This report is already closed.");
+  await transaction(async (client) => {
+    const { rows } = await client.query<{ reporter_id: string; booking_id: string | null }>(
+      `update reports set answer = $2, closed_by = $3, closed_at = now() where id = $1 and closed_at is null
+       returning reporter_id, booking_id`,
+      [reportId, text, admin.id],
+    );
+    const report = rows[0];
+    if (!report) throw new UserError("This report is already closed.");
+    await queueEmail(client, { userId: report.reporter_id }, {
+      subject: "Kirayo answered your report", text, path: report.booking_id ? `/bookings/${report.booking_id}` : "/account",
+    });
+  });
 }

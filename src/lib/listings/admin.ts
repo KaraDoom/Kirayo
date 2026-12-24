@@ -1,6 +1,7 @@
 import "server-only";
 import type { User } from "../auth.ts";
 import { db, transaction } from "../db.ts";
+import { queueEmail } from "../email/outbox.ts";
 import { NotAllowedError, UserError } from "../errors.ts";
 import { isCalendarDate, todayInIndia } from "../format.ts";
 import { lockListing } from "./manage.ts";
@@ -136,6 +137,9 @@ export async function approveListing(actor: User, listingId: string, version: nu
     await client.query("insert into listing_decisions (listing_id, decision, decided_by) values ($1, 'approved', $2)", [
       listingId, actor.id,
     ]);
+    await queueEmail(client, { userId: listing.host_id }, {
+      subject: `${listing.title} is live`, text: "Kirayo approved your listing. Guests can now find it and send requests.", path: `/spaces/${listingId}`,
+    });
   });
 }
 
@@ -156,6 +160,9 @@ export async function requestChanges(actor: User, listingId: string, note: strin
       "insert into listing_decisions (listing_id, decision, note, decided_by) values ($1, 'changes_needed', $2, $3)",
       [listingId, reason, actor.id],
     );
+    await queueEmail(client, { userId: listing.host_id }, {
+      subject: `Changes needed for ${listing.title}`, text: `Kirayo asked: ${reason}`, path: `/host/listings/${listingId}`,
+    });
   });
 }
 

@@ -94,3 +94,11 @@ test("an online test site needs a long password, and Netlify's database is found
   assert.equal(readEnv({ ...rest, NETLIFY_DB_URL: DATABASE_URL }).DATABASE_URL, DATABASE_URL);
   assert.throws(() => readEnv(rest), /DATABASE_URL is required/);
 });
+
+test("a real site needs a real email provider", () => {
+  const real = { ...goodEnv, NODE_ENV: "production" };
+  assert.throws(() => readEnv(real), /EMAIL_PROVIDER must be a real provider/);
+  assert.throws(() => readEnv({ ...real, EMAIL_PROVIDER: "test" }), /EMAIL_PROVIDER must be a real provider/);
+  assert.throws(() => readEnv({ ...goodEnv, EMAIL_PROVIDER: "resend" }), /RESEND_API_KEY[\s\S]*EMAIL_FROM/);
+  assert.equal(readEnv({ ...goodEnv, EMAIL_PROVIDER: "" }).EMAIL_PROVIDER, undefined);
+});
