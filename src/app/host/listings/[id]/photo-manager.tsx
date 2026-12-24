@@ -52,7 +52,7 @@ export function PhotoManager({ listingId, title, photos }: Props) {
         });
         if (!response.ok) {
           const reply = await response.json().catch(() => null);
-          problems.push(`${file.name}: ${reply?.error ?? "The upload failed. Try again."}`);
+          problems.push(`${file.name}: ${reply?.error ?? (response.status === 413 ? "This photo is too large." : "The upload failed. Try again.")}`);
         }
       } catch {
         problems.push(`${file.name}: The upload failed. Check your connection and try again.`);

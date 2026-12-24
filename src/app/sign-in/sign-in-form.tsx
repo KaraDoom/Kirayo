@@ -6,12 +6,16 @@ import { settings } from "@/config/settings";
 import { formatPhone } from "@/lib/format";
 import { checkCode, sendCode, type SignInState } from "./actions";
 
-export function SignInForm({ next }: { next: string }) {
+export function SignInForm({ next, askTestPassword }: { next: string; askTestPassword: boolean }) {
   const [sent, setSent] = useState<SignInState | null>(null);
+  const [testPassword, setTestPassword] = useState("");
 
   async function send(state: SignInState, form: FormData) {
     const result = await sendCode(state, form);
-    if (result.phone) setSent(result);
+    if (result.phone) {
+      setTestPassword(String(form.get("test_password") ?? ""));
+      setSent(result);
+    }
     return result;
   }
 
@@ -19,9 +23,15 @@ export function SignInForm({ next }: { next: string }) {
     return (
       <Form action={send}>
         <TextField
-          name="phone" label="Mobile number" hint="We'll text you a 6-digit code." type="tel" inputMode="tel"
+          name="phone" label="Mobile number" hint={askTestPassword ? undefined : "We'll text you a 6-digit code."} type="tel" inputMode="tel"
           autoComplete="tel" placeholder="98000 00000" autoFocus
         />
+        {askTestPassword && (
+          <TextField
+            name="test_password" label="Test password" hint="Set by the site's owner. No text is sent."
+            type="password" autoComplete="current-password" defaultValue={testPassword} className="mt-5"
+          />
+        )}
         <div className="mt-6">
           <SubmitButton busy="Sending…">Send code</SubmitButton>
         </div>
@@ -52,7 +62,7 @@ export function SignInForm({ next }: { next: string }) {
         </div>
       </Form>
       <div className="mt-6 flex flex-wrap gap-x-6">
-        <Resend phone={sent.phone} onSent={setSent} />
+        <Resend phone={sent.phone} testPassword={testPassword} onSent={setSent} />
         <button type="button" className="link min-h-11" onClick={() => setSent(null)}>
           Use another number
         </button>
@@ -61,10 +71,11 @@ export function SignInForm({ next }: { next: string }) {
   );
 }
 
-function Resend({ phone, onSent }: { phone: string; onSent: (state: SignInState) => void }) {
+function Resend({ phone, testPassword, onSent }: { phone: string; testPassword: string; onSent: (state: SignInState) => void }) {
   const [state, resend, pending] = useActionState(async (previous: SignInState) => {
     const form = new FormData();
     form.set("phone", phone);
+    form.set("test_password", testPassword);
     const result = await sendCode(previous, form);
     if (result.phone) onSent(result);
     return result.phone ? { success: "New code sent." } : result;

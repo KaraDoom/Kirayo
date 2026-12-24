@@ -1,10 +1,18 @@
 import "server-only";
 import { z } from "zod";
 
+type Source = Record<string, string | undefined>;
+
+/** Netlify Database sets NETLIFY_DB_URL by itself. DATABASE_URL wins when both are set. */
+export const databaseUrl = (source: Source = process.env) => source.DATABASE_URL || source.NETLIFY_DB_URL;
+
 const schema = z.object({
-  DATABASE_URL: z.string().min(1, "is required"),
-  APP_SECRET: z.string().min(32, "must be at least 32 characters"),
-  SMS_PROVIDER: z.enum(["test"], "must name a provider in src/lib/sms"),
+  DATABASE_URL: z.string("is required").min(1, "is required"),
+  APP_SECRET: z.string("is required").min(32, "must be at least 32 characters"),
+  // "test" is for one computer. "private-test" is for a test site online: nobody
+  // gets a code without TEST_PASSWORD.
+  SMS_PROVIDER: z.enum(["test", "private-test"], "must name a provider in src/lib/sms"),
+  TEST_PASSWORD: z.string().optional(),
   ADMIN_PHONE: z
     .string()
     .regex(/^\+91[6-9]\d{9}$/, "must look like +919800000000")
@@ -16,13 +24,16 @@ const schema = z.object({
 export type Env = z.infer<typeof schema>;
 
 /** Throws with every problem named, so the app never starts half configured. */
-export function readEnv(source: Record<string, string | undefined> = process.env): Env {
-  const parsed = schema.safeParse(source);
+export function readEnv(source: Source = process.env): Env {
+  const parsed = schema.safeParse({ ...source, DATABASE_URL: databaseUrl(source) });
   const problems = parsed.success
     ? []
     : parsed.error.issues.map((issue) => `${issue.path.join(".")} ${issue.message}`);
   if (source.NODE_ENV === "production" && source.SMS_PROVIDER === "test") {
     problems.push("SMS_PROVIDER is the test provider, which shows sign-in codes on screen. It can't run in production");
+  }
+  if (source.SMS_PROVIDER === "private-test" && (source.TEST_PASSWORD ?? "").length < 16) {
+    problems.push("TEST_PASSWORD must be at least 16 characters when SMS_PROVIDER is private-test");
   }
   if (!parsed.success || problems.length > 0) {
     throw new Error(`Kirayo can't start:\n- ${problems.join("\n- ")}`);

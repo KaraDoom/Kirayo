@@ -1,5 +1,6 @@
 import "server-only";
 import pg from "pg";
+import { databaseUrl } from "./env.ts";
 
 // Keep calendar dates as "YYYY-MM-DD" instead of a Date in the server's zone.
 pg.types.setTypeParser(pg.types.builtins.DATE, (value) => value);
@@ -11,7 +12,7 @@ const store = globalThis as unknown as { kirayoPool?: pg.Pool };
 
 export function db(): pg.Pool {
   if (!store.kirayoPool) {
-    const connectionString = process.env.DATABASE_URL;
+    const connectionString = databaseUrl();
     if (!connectionString) throw new Error("DATABASE_URL is required");
     store.kirayoPool = new pg.Pool({ connectionString, max: 10 });
     store.kirayoPool.on("error", (error) => console.error("Idle database connection failed", error));

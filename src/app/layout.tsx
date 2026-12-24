@@ -20,6 +20,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#main" className="btn btn-primary sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50">
           Skip to content
         </a>
+        {process.env.SMS_PROVIDER === "private-test" && (
+          <p className="container-page bg-warn-soft py-2 text-sm font-semibold text-warn-ink">
+            Test site. Nothing here is real, so don&apos;t enter real details.
+          </p>
+        )}
         <SiteHeader />
         <main id="main" tabIndex={-1} className="flex-1">
           {children}

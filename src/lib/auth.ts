@@ -19,8 +19,17 @@ export type User = {
 const keyed = (value: string) => createHmac("sha256", env().APP_SECRET).update(value).digest("hex");
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
-/** Sends a sign-in code. Returns the code only when the test provider is on. */
-export async function requestCode(phone: string, ipAddress: string): Promise<{ codeOnScreen: string | null }> {
+export const needsTestPassword = () => env().SMS_PROVIDER === "private-test";
+
+function assertTestPassword(given: string) {
+  // Hashed first, so the comparison takes the same time whatever was typed.
+  const matches = timingSafeEqual(Buffer.from(keyed(`test:${given}`)), Buffer.from(keyed(`test:${env().TEST_PASSWORD}`)));
+  if (!matches) throw new UserError("That test password isn't right.");
+}
+
+/** Sends a sign-in code. Returns the code only in the two test modes. */
+export async function requestCode(phone: string, ipAddress: string, testPassword = ""): Promise<{ codeOnScreen: string | null }> {
+  if (needsTestPassword()) assertTestPassword(testPassword);
   const provider = smsProvider();
   const ipHash = keyed(`ip:${ipAddress}`);
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");

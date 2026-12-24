@@ -84,3 +84,13 @@ test("UPI IDs are checked", () => {
   assert.ok(paymentSchema.safeParse({ upi_id: "name.1@okbank", upi_name: "A Name" }).success);
   assert.ok(!paymentSchema.safeParse({ upi_id: "name@example.com", upi_name: "A Name" }).success);
 });
+
+test("an online test site needs a long password, and Netlify's database is found", () => {
+  const online = { ...goodEnv, SMS_PROVIDER: "private-test", NODE_ENV: "production" };
+  assert.throws(() => readEnv(online), /TEST_PASSWORD/);
+  assert.throws(() => readEnv({ ...online, TEST_PASSWORD: "short" }), /TEST_PASSWORD/);
+  assert.equal(readEnv({ ...online, TEST_PASSWORD: "x".repeat(16) }).SMS_PROVIDER, "private-test");
+  const { DATABASE_URL, ...rest } = goodEnv;
+  assert.equal(readEnv({ ...rest, NETLIFY_DB_URL: DATABASE_URL }).DATABASE_URL, DATABASE_URL);
+  assert.throws(() => readEnv(rest), /DATABASE_URL is required/);
+});

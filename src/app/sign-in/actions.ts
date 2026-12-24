@@ -18,7 +18,7 @@ export async function sendCode(_: SignInState, form: FormData): Promise<SignInSt
   const forwarded = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim();
   let codeOnScreen: string | null = null;
   const state = await formAction(async () => {
-    ({ codeOnScreen } = await requestCode(phone, forwarded ?? "unknown"));
+    ({ codeOnScreen } = await requestCode(phone, forwarded ?? "unknown", readText(form, "test_password")));
     return {};
   });
   return state.error ? state : { phone, codeOnScreen };

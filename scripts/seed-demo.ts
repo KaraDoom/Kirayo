@@ -1,14 +1,25 @@
 import sharp from "sharp";
 import type { User } from "../src/lib/auth.ts";
 import { db } from "../src/lib/db.ts";
+import { databaseUrl } from "../src/lib/env.ts";
 import * as manage from "../src/lib/listings/manage.ts";
 import { parseListingForm, type ListingType } from "../src/lib/listings/schema.ts";
 import { processPhoto } from "../src/lib/photos.ts";
 
-const database = new URL(process.env.DATABASE_URL ?? "postgres://missing");
-if (process.env.NODE_ENV === "production" || !["localhost", "127.0.0.1", "[::1]"].includes(database.hostname)) {
-  console.error("Demo listings are only for a database on this computer.");
-  process.exit(1);
+// Used by deployments: adds demo listings once, and does nothing on a real site.
+const ifMissing = process.argv.includes("--if-missing");
+const { hostname } = new URL(databaseUrl() ?? "postgres://missing");
+const isLocal = process.env.NODE_ENV !== "production" && ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
+if (!isLocal && process.env.SMS_PROVIDER !== "private-test") {
+  console.log("Demo listings are only for a database on this computer or a private test site. None were added.");
+  process.exit(ifMissing ? 0 : 1);
+}
+if (ifMissing) {
+  const { rowCount } = await db().query("select 1 from listings where is_demo limit 1");
+  if (rowCount) {
+    console.log("Demo listings are already there");
+    process.exit(0);
+  }
 }
 
 const everyDay = Object.fromEntries(
