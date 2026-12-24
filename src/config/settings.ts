@@ -38,6 +38,11 @@ export const settings = {
     maxKitchenDepositInr: 2000,
   },
 
+  reports: {
+    maxPhotos: 6,
+    maxOpenPerPerson: 10,
+  },
+
   listing: {
     minPhotos: 3,
     maxPhotos: 10,

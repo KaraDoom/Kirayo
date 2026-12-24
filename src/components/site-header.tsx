@@ -9,7 +9,7 @@ export async function SiteHeader() {
     { href: "/how-it-works", label: "How it works" },
     ...(user ? [{ href: "/bookings", label: "My bookings" }] : []),
     { href: "/host", label: user ? "Your spaces" : "List your space" },
-    ...(user?.is_admin ? [{ href: "/admin/listings", label: "Admin" }] : []),
+    ...(user?.is_admin ? [{ href: "/admin", label: "Admin" }] : []),
     user ? { href: "/account", label: "Account" } : { href: "/sign-in", label: "Sign in" },
   ];
   return (

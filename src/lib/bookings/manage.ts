@@ -3,6 +3,7 @@ import pg, { type PoolClient } from "pg";
 import type { User } from "../auth.ts";
 import { settings } from "../../config/settings.ts";
 import { transaction } from "../db.ts";
+import { isId } from "../notes.ts";
 import { NotAllowedError, UserError } from "../errors.ts";
 import { formatInr, isCalendarDate } from "../format.ts";
 import { indiaTime } from "../india-time.ts";
@@ -10,8 +11,6 @@ import { aadhaarProblem, type Charge, type Hours, type ListingType } from "../li
 import { recordEvent, settleDeadlines } from "./deadlines.ts";
 import { payDeadline, priceFor, replyDeadline, slotFor, startTimes } from "./rules.ts";
 import type { BookingStatus, RefundStatus } from "./status.ts";
-
-const isId = (id: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
 
 export type LockedBooking = {
   id: string;
@@ -112,7 +111,7 @@ async function addHold(client: PoolClient, listingId: string, from: Date, to: Da
 const slotTaken = "The slot was taken.";
 
 /** Turns away waiting requests: those that overlap a time, or all of them. */
-async function declineWaiting(client: PoolClient, listingId: string, during: { from: Date; to: Date } | null, note: string, actor: User | null) {
+export async function declineWaiting(client: PoolClient, listingId: string, during: { from: Date; to: Date } | null, note: string, actor: User | null) {
   const { rows } = await client.query<{ id: string }>(
     `update bookings set status = 'declined', closed_at = clock_timestamp(), close_note = $4
       where listing_id = $1 and status = 'requested'
@@ -156,6 +155,8 @@ export async function requestBooking(guest: User, listingId: string, request: Bo
   return transaction(async (client) => {
     // The guest is locked first, so the limit on open requests holds across listings.
     await client.query("select pg_advisory_xact_lock(hashtext('booking-guest:' || $1))", [guest.id]);
+    const active = await client.query("select 1 from users where id = $1 and status = 'active'", [guest.id]);
+    if (!active.rowCount) throw new NotAllowedError();
     const { rows } = await client.query<{
       type: ListingType; status: string; host_id: string; host_status: string; hourly_price_inr: number;
       minimum_hours: number; max_people: number; overtime_price_inr: number; security_deposit_inr: number;

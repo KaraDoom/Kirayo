@@ -4,12 +4,14 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { ListingDetails, PriceList } from "@/components/listing-details";
 import { Photo } from "@/components/photo";
+import { Reviews } from "@/components/reviews";
 import { NoGuarantee, RefundRules } from "@/components/refund-rules";
 import { DemoTag } from "@/components/status-tag";
 import { areaLabel } from "@/config/areas";
 import { formatDate } from "@/lib/format";
 import { getListing } from "@/lib/listings/queries";
 import { listingTypes, statusLabels } from "@/lib/listings/schema";
+import { listReviews } from "@/lib/reviews";
 import { currentUser } from "@/lib/session";
 
 const load = cache(async (id: string) => getListing(id, await currentUser()));
@@ -27,6 +29,7 @@ export async function generateMetadata({ params }: PageProps<"/spaces/[id]">): P
 export default async function ListingPage({ params }: PageProps<"/spaces/[id]">) {
   const listing = await load((await params).id);
   if (!listing) notFound();
+  const reviews = await listReviews(listing.id);
 
   return (
     <div className="container-page pt-6 pb-20 md:pt-10 md:pb-28">
@@ -80,6 +83,17 @@ export default async function ListingPage({ params }: PageProps<"/spaces/[id]">)
             <RefundRules />
             <p className="mt-4 max-w-[65ch] text-sm text-ink-2"><NoGuarantee /></p>
           </section>
+          {reviews.length > 0 && (
+            <section className="mt-14">
+              <h2 className="mb-4 text-title">Reviews from completed bookings</h2>
+              <Reviews reviews={reviews} />
+            </section>
+          )}
+          {listing.status === "live" && (
+            <p className="mt-14">
+              <Link href={`/spaces/${listing.id}/report`} className="link inline-flex min-h-11 items-center">Report this listing</Link>
+            </p>
+          )}
         </div>
       </div>
     </div>

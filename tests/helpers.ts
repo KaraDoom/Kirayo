@@ -105,6 +105,7 @@ export async function addPendingListing(host: User, changes: Record<string, stri
 
 const { approveListing, saveChecks } = await import("../src/lib/listings/admin.ts");
 const bookings = await import("../src/lib/bookings/manage.ts");
+const steps = await import("../src/lib/bookings/steps.ts");
 const { getManagedListing } = await import("../src/lib/listings/queries.ts");
 const { addDays, indiaDate } = await import("../src/lib/india-time.ts");
 
@@ -130,3 +131,31 @@ export const requestSlot = (guest: User, listingId: string, changes: Partial<imp
     date: inDays(5), start: 12 * 60, hours: 2, people: 2, purpose: "Recording an episode", extras: [],
     expectedTotal: (changes.hours ?? 2) * 1200, ...changes,
   });
+
+/** Moves the whole booking so that it starts this many hours from now. */
+export const startIn = async (id: string, hours: number) => {
+  await db().query(
+    `with moved as (update bookings set starts_at = now() + make_interval(mins => $2), ends_at = now() + make_interval(mins => $2 + 120),
+            held_until = now() + make_interval(mins => $2 + 150) where id = $1 returning id, starts_at, held_until)
+     update listing_holds h set during = tstzrange(m.starts_at, m.held_until) from moved m where h.booking_id = m.id`,
+    [id, Math.round(hours * 60)],
+  );
+};
+
+/** A booking the host has confirmed. */
+export async function confirmedBooking(host: User, guest: User, listingId: string): Promise<string> {
+  const id = await requestSlot(guest, listingId);
+  await bookings.acceptBooking(host, id, true);
+  await steps.markAdvancePaid(guest, id, "");
+  await steps.confirmAdvance(host, id);
+  return id;
+}
+
+let past = 0;
+/** A booking that is over, at a different time each call, and that the guest says happened. */
+export async function completedBooking(host: User, guest: User, listingId: string): Promise<string> {
+  const id = await confirmedBooking(host, guest, listingId);
+  await startIn(id, -3 * ++past);
+  await steps.confirmItHappened(guest, id);
+  return id;
+}

@@ -1,14 +1,13 @@
 import "server-only";
 import type { User } from "../auth.ts";
 import { db, type Db } from "../db.ts";
+import { isId } from "../notes.ts";
 import { settleAllDeadlines } from "../bookings/deadlines.ts";
 import { startTimes } from "../bookings/rules.ts";
 import { weekdayOf } from "../format.ts";
 import { addDays, indiaTime } from "../india-time.ts";
 import { settings } from "../../config/settings.ts";
 import type { Charge, Hours, KitchenDetails, ListingStatus, ListingType, PodcastDetails } from "./schema.ts";
-
-const isId = (id: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
 
 type Details = { type: "podcast"; details: PodcastDetails } | { type: "kitchen"; details: KitchenDetails };
 

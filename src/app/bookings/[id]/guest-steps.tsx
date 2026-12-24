@@ -7,7 +7,7 @@ import { settings } from "@/config/settings";
 import type { BookingView } from "@/lib/bookings/queries";
 import { refundIfGuestCancels } from "@/lib/bookings/rules";
 import { formatInr, formatTime } from "@/lib/format";
-import { cancelAsGuest, markAdvancePaid, withdrawRequest } from "../actions";
+import { cancelAsGuest, confirmItHappened, markAdvancePaid, withdrawRequest } from "../actions";
 import { Closed } from "./closed";
 
 /** What the guest can do next. */
@@ -43,6 +43,17 @@ export function GuestSteps({ booking, now }: { booking: BookingView; now: Date }
         </section>
       );
     case "confirmed":
+      if (now >= booking.ends_at) {
+        return (
+          <section>
+            <h2 className="text-title">Did this booking happen?</h2>
+            <p className="mt-2 max-w-[60ch]">If it didn&apos;t, or something was wrong, report a problem below and Kirayo will look into it.</p>
+            <Form action={confirmItHappened.bind(null, booking.id)} className="mt-6">
+              <SubmitButton busy="Saving…">Yes, it happened</SubmitButton>
+            </Form>
+          </section>
+        );
+      }
       return (
         <section>
           <h2 className="text-title">Your booking is confirmed</h2>

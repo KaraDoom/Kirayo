@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { BookingList } from "@/components/booking-list";
 import { Page } from "@/components/page";
+import { Tabs } from "@/components/tabs";
 import {
   adminViewLabel, adminViews, countAdminBookings, listAdminBookings, replyReminderLink, type AdminBookingRow,
 } from "@/lib/bookings/admin";
@@ -30,13 +30,10 @@ export default async function AdminBookingsPage({ searchParams }: PageProps<"/ad
 
   return (
     <Page title="Bookings">
-      <nav aria-label="Booking lists" className="mb-8 flex flex-wrap gap-2">
-        {adminViews.map((name) => (
-          <Link key={name} href={`/admin/bookings?view=${name}`} aria-current={name === view ? "page" : undefined} className={`btn btn-small ${name === view ? "btn-primary" : ""}`}>
-            {adminViewLabel(name)} ({counts[name]})
-          </Link>
-        ))}
-      </nav>
+      <Tabs
+        label="Booking lists"
+        tabs={adminViews.map((name) => ({ href: `/admin/bookings?view=${name}`, label: `${adminViewLabel(name)} (${counts[name]})`, current: name === view }))}
+      />
       {rows.length === 0 ? (
         <p className="border-t border-ink py-8">Nothing here right now.</p>
       ) : (

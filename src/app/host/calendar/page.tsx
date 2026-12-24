@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Form, SelectField, SubmitButton, TextField } from "@/components/form";
 import { Page } from "@/components/page";
 import { BookingTag } from "@/components/status-tag";
+import { Tabs } from "@/components/tabs";
 import { settings } from "@/config/settings";
 import { getCalendar, type CalendarEntry } from "@/lib/bookings/queries";
 import { formatDate, formatMinutes, formatSlot, isCalendarDate, weekdayOf, weekdays } from "@/lib/format";
@@ -39,13 +40,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/host/ca
   return (
     <Page title="Calendar">
       {listings.length > 1 && (
-        <nav aria-label="Space" className="mb-6 flex flex-wrap gap-2">
-          {listings.map((row) => (
-            <Link key={row.id} href={link(firstDay, row.id)} aria-current={row.id === listing.id ? "page" : undefined} className={`btn btn-small ${row.id === listing.id ? "btn-primary" : ""}`}>
-              {row.title}
-            </Link>
-          ))}
-        </nav>
+        <Tabs label="Space" tabs={listings.map((row) => ({ href: link(firstDay, row.id), label: row.title, current: row.id === listing.id }))} />
       )}
       <div className="grid gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)]">
         <section aria-label={`Week from ${formatDate(firstDay)}`}>

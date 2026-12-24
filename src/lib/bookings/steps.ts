@@ -5,25 +5,17 @@ import type { User } from "../auth.ts";
 import { NotAllowedError, UserError } from "../errors.ts";
 import { formatInr, formatTime } from "../format.ts";
 import { HOUR } from "../india-time.ts";
-import { aadhaarProblem } from "../listings/schema.ts";
+import { cleanNote } from "../notes.ts";
 import { recordEvent } from "./deadlines.ts";
 import { assertStatus, changeBooking, isGuest, isHost, pauseListing, setStatus, type LockedBooking } from "./manage.ts";
 import { noShowFrom, refundIfGuestCancels } from "./rules.ts";
 
 /** Everything that happens to a booking after the host accepts it. */
 
-const asAdmin = (user: User) => () => {
+export const asAdmin = (user: User) => () => {
   if (!user.is_admin) throw new NotAllowedError();
   return true;
 };
-
-function cleanNote(note: string, ask: string): string {
-  const text = note.trim();
-  if (text.length < 3 || text.length > 500) throw new UserError(`${ask}, in 3 to 500 characters.`);
-  const problem = aadhaarProblem(text);
-  if (problem) throw new UserError(problem);
-  return text;
-}
 
 function cleanReference(reference: string): string | null {
   const text = reference.replace(/\s/g, "");
@@ -124,6 +116,24 @@ export async function markNoShow(host: User, bookingId: string): Promise<void> {
     await setStatus(client, booking, "no_show", host);
   });
 }
+
+/** The guest says the booking happened, or an admin confirms it. Only then does it count as completed. */
+async function complete(client: PoolClient, booking: LockedBooking, now: Date, actor: User, note?: string) {
+  if (now < booking.ends_at) throw new UserError("This booking isn't over yet.");
+  await setStatus(client, booking, "completed", actor, note);
+}
+
+export const confirmItHappened = (guest: User, bookingId: string): Promise<void> =>
+  changeBooking(bookingId, isGuest(guest), async (client, booking, now) => {
+    assertStatus(booking, "confirmed");
+    await complete(client, booking, now, guest);
+  });
+
+export const adminComplete = (admin: User, bookingId: string, note: string): Promise<void> =>
+  changeBooking(bookingId, asAdmin(admin), async (client, booking, now) => {
+    assertStatus(booking, "confirmed", "no_show");
+    await complete(client, booking, now, admin, cleanNote(note, "Say how you know it happened"));
+  });
 
 /** An admin decides this after hearing from both sides. The guest is owed the whole advance. */
 export async function markNotAsListed(admin: User, bookingId: string, note: string): Promise<void> {

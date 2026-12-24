@@ -72,7 +72,9 @@ export function HostSteps({ booking, now }: { booking: BookingView; now: Date })
         <section>
           <h2 className="text-title">Confirmed</h2>
           <p className="mt-2 max-w-[60ch]">
-            {guest} pays you {formatInr(booking.total_inr - booking.advance_inr)} on arrival.
+            {over
+              ? "The booking is over. It counts as completed once the guest or Kirayo confirms it happened."
+              : `${guest} pays you ${formatInr(booking.total_inr - booking.advance_inr)} on arrival.`}
           </p>
           {now >= noShowFrom(booking.starts_at) && (
             <Form

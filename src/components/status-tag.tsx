@@ -27,3 +27,8 @@ export const BookingTag = ({ status }: { status: BookingStatus }) => (
 );
 
 export const DemoTag = () => <span className="tag tag-on">Demo</span>;
+
+const userStatus = { active: ["Active", ""], paused: ["Paused", "tag-warn"], removed: ["Removed", "tag-out"] } as const;
+export const UserTag = ({ status }: { status: keyof typeof userStatus }) => (
+  <span className={`tag ${userStatus[status][1]}`}>{userStatus[status][0]}</span>
+);

@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { formAction, readText, type FormState } from "@/lib/actions";
 import * as bookings from "@/lib/bookings/manage";
 import * as steps from "@/lib/bookings/steps";
+import * as reports from "@/lib/reports";
+import { writeReview as saveReview } from "@/lib/reviews";
 import { requireUser } from "@/lib/session";
 
 const path = (id: string) => `/bookings/${id}`;
@@ -75,6 +77,7 @@ export const reportRefundMissing = async (id: string) => step(id, (user) => step
 const adminDecisions = {
   confirm_advance: steps.adminConfirmAdvance,
   release_slot: steps.adminReleaseSlot,
+  complete: steps.adminComplete,
   not_as_listed: steps.markNotAsListed,
   waive_refund: steps.waiveRefund,
 };
@@ -85,3 +88,18 @@ export async function decideAsAdmin(id: string, _: FormState, form: FormData): P
   if (!Object.hasOwn(adminDecisions, decision)) return { errors: { decision: "Choose what to do." } };
   return step(id, (user) => adminDecisions[decision as AdminDecision](user, id, readText(form, "note")));
 }
+
+export const confirmItHappened = async (id: string) => step(id, (user) => steps.confirmItHappened(user, id));
+
+export async function writeReview(id: string, _: FormState, form: FormData): Promise<FormState> {
+  if (!form.has("rating")) return { errors: { rating: "Choose a rating." } };
+  return step(id, (user) => saveReview(user, id, Number(form.get("rating")), readText(form, "body")));
+}
+
+export async function reportProblem(id: string, _: FormState, form: FormData): Promise<FormState> {
+  if (!form.has("reason")) return { errors: { reason: "Choose what's wrong." } };
+  return step(id, async (user) => void (await reports.reportBooking(user, id, readText(form, "reason"), readText(form, "details"))));
+}
+
+export const reportDamage = async (id: string, _: FormState, form: FormData) =>
+  step(id, async (user) => void (await reports.reportDamage(user, id, readText(form, "details"))));

@@ -1,6 +1,7 @@
 import "server-only";
 import type { User } from "../auth.ts";
 import { db } from "../db.ts";
+import { isId } from "../notes.ts";
 import { addDays, indiaDate, indiaTime } from "../india-time.ts";
 import type { ListingCard } from "../listings/queries.ts";
 import type { ListingType } from "../listings/schema.ts";
@@ -9,8 +10,6 @@ import { settleAllDeadlines } from "./deadlines.ts";
 import { busyTimes } from "./manage.ts";
 import type { PricedCharge } from "./rules.ts";
 import { refundIsOpen, type BookingStatus, type RefundStatus } from "./status.ts";
-
-const isId = (id: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
 
 export type Role = "guest" | "host" | "admin";
 

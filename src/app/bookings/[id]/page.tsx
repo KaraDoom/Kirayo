@@ -13,7 +13,9 @@ import { requireUser } from "@/lib/session";
 import { AdminSteps } from "./admin-steps";
 import { GuestSteps } from "./guest-steps";
 import { HostSteps } from "./host-steps";
+import { Problems } from "./problems";
 import { Refund } from "./refund";
+import { BookingReview } from "./review";
 
 export const metadata: Metadata = { title: "Booking" };
 
@@ -41,7 +43,9 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
           {booking.role === "guest" && <GuestSteps booking={booking} now={now} />}
           {booking.role === "host" && <HostSteps booking={booking} now={now} />}
           <Refund booking={booking} />
+          {booking.status === "completed" && <BookingReview booking={booking} />}
           <Facts booking={booking} />
+          {booking.role !== "admin" && <Problems booking={booking} user={user} now={now} />}
           {user.is_admin && <AdminSteps booking={booking} admin={user} />}
         </div>
         <section aria-label="Price" className="well self-start p-5 sm:p-6">

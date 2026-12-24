@@ -5,6 +5,7 @@ import { db } from "../db.ts";
 import { siteUrl } from "../env.ts";
 import { NotAllowedError } from "../errors.ts";
 import { formatSlot, formatTime } from "../format.ts";
+import { whatsAppLink } from "../whatsapp.ts";
 import { settleAllDeadlines } from "./deadlines.ts";
 import { bookingFrom, listColumns, type BookingListRow } from "./queries.ts";
 
@@ -17,6 +18,7 @@ const views = {
             or b.advance_marked_at <= now() - interval '${settings.booking.flagUnconfirmedAdvanceHours} hours')`,
     order: "b.advance_marked_at",
   },
+  outcomes: { label: "Did they happen?", where: "b.status = 'confirmed' and b.ends_at <= now()", order: "b.ends_at" },
   refunds: { label: "Refunds owed", where: "b.refund_status in ('due', 'sent')", order: "b.refund_due_by" },
   open: { label: "Accepted", where: "b.status in ('accepted', 'advance_marked', 'confirmed')", order: "b.starts_at" },
   closed: { label: "Finished", where: "b.closed_at is not null", order: "b.closed_at desc" },
@@ -62,5 +64,15 @@ export function replyReminderLink(row: AdminBookingRow): string {
   const message =
     `Hi ${row.host_name ?? "there"}, a guest asked to book ${row.listing_title} on ${formatSlot(row.starts_at, row.ends_at)}. ` +
     `Please accept or decline by ${formatTime(row.reply_by)}: ${siteUrl()}/bookings/${row.id}`;
-  return `https://wa.me/${row.host_phone.replace("+", "")}?text=${encodeURIComponent(message)}`;
+  return whatsAppLink(row.host_phone, message);
+}
+
+/** Every booking a person made as a guest or took as a host. */
+export async function listUserBookings(admin: User, userId: string): Promise<BookingListRow[]> {
+  if (!admin.is_admin) throw new NotAllowedError();
+  const { rows } = await db().query<BookingListRow>(
+    `select ${listColumns} ${bookingFrom} where b.guest_id = $1 or l.host_id = $1 order by b.starts_at desc limit 100`,
+    [userId],
+  );
+  return rows;
 }

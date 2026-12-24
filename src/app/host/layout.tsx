@@ -15,6 +15,7 @@ export default async function HostLayout({ children }: { children: React.ReactNo
           { href: "/host", label: "Spaces", exact: true },
           { href: "/host/requests", label: work.waiting ? `Requests (${work.waiting})` : "Requests" },
           { href: "/host/calendar", label: "Calendar" },
+          { href: "/host/plan", label: "Plan and fees" },
         ]}
       />
       {children}

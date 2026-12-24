@@ -10,8 +10,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <SubNav
         label="Admin"
         links={[
+          { href: "/admin", label: "Overview", exact: true },
           { href: "/admin/listings", label: "Listings" },
           { href: "/admin/bookings", label: "Bookings" },
+          { href: "/admin/fees", label: "Host fees" },
+          { href: "/admin/reports", label: "Reports" },
+          { href: "/admin/users", label: "People" },
         ]}
       />
       {children}

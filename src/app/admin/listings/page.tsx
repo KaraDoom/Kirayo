@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Page } from "@/components/page";
 import { DemoTag } from "@/components/status-tag";
+import { Tabs } from "@/components/tabs";
 import { areaLabel } from "@/config/areas";
 import { formatTime } from "@/lib/format";
 import { checkKeys, countByStatus, listForReview } from "@/lib/listings/admin";
@@ -31,22 +32,16 @@ export default async function AdminListingsPage({ searchParams }: PageProps<"/ad
       <Link href="/admin/listings/new" className="btn">
         Create a listing for a host
       </Link>
-      <nav aria-label="Listing status" className="mt-8 flex flex-wrap gap-2">
-        {tabs.map((tab) => (
-          <Link
-            key={tab}
-            href={`/admin/listings?status=${tab}`}
-            aria-current={tab === status ? "page" : undefined}
-            className={`btn btn-small ${tab === status ? "btn-primary" : ""}`}
-          >
-            {statusLabels[tab]} ({counts[tab] ?? 0})
-          </Link>
-        ))}
-      </nav>
+      <div className="mt-8">
+        <Tabs
+          label="Listing status"
+          tabs={tabs.map((tab) => ({ href: `/admin/listings?status=${tab}`, label: `${statusLabels[tab]} (${counts[tab] ?? 0})`, current: tab === status }))}
+        />
+      </div>
       {rows.length === 0 ? (
-        <p className="mt-8 border-t border-ink py-8">{emptyText[status]}</p>
+        <p className="border-t border-ink py-8">{emptyText[status]}</p>
       ) : (
-        <ul className="ruled mt-8">
+        <ul className="ruled">
           {rows.map((row) => (
             <li key={row.id} className="grid gap-x-8 gap-y-2 py-5 md:grid-cols-[2fr_1fr_1fr_auto] md:items-center">
               <div className="min-w-0">

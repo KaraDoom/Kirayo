@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import {
-  addLiveListing, addUser, closeDatabase, fillListing, requestSlot, resetDatabase, SECRET_ADDRESS, SECRET_UPI,
+  addLiveListing, addUser, closeDatabase, fillListing, requestSlot, resetDatabase, SECRET_ADDRESS, SECRET_UPI, startIn,
 } from "./helpers.ts";
 import type { User } from "../src/lib/auth.ts";
 import { listAdminBookings, listBookingEvents } from "../src/lib/bookings/admin.ts";
@@ -34,15 +34,6 @@ beforeEach(async () => {
 
 const row = async (id: string) => (await db().query("select * from bookings where id = $1", [id])).rows[0];
 const held = async () => (await db().query("select 1 from listing_holds")).rowCount;
-/** Moves the whole booking so that it starts this many hours from now. */
-const startIn = async (id: string, hours: number) => {
-  await db().query(
-    `with moved as (update bookings set starts_at = now() + make_interval(mins => $2), ends_at = now() + make_interval(mins => $2 + 120),
-            held_until = now() + make_interval(mins => $2 + 150) where id = $1 returning id, starts_at, held_until)
-     update listing_holds h set during = tstzrange(m.starts_at, m.held_until) from moved m where h.booking_id = m.id`,
-    [id, Math.round(hours * 60)],
-  );
-};
 const denied = /don't have access/;
 
 async function reach(status: "accepted" | "advance_marked" | "confirmed", changes = {}) {

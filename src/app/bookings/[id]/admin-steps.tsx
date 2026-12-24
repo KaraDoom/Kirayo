@@ -21,7 +21,10 @@ function choicesFor(booking: BookingView): Partial<Record<AdminDecision, string>
     choices.confirm_advance = "Advance arrived, confirm the booking";
     choices.release_slot = "Advance never arrived, release the slot";
   }
-  if (["confirmed", "no_show", "completed"].includes(booking.status)) choices.not_as_listed = "Not as listed, host owes the advance back";
+  if ((booking.status === "confirmed" && booking.ends_at <= new Date()) || booking.status === "no_show") {
+    choices.complete = "It happened, mark it completed";
+  }
+  if (["confirmed", "no_show", "completed"].includes(booking.status)) choices.not_as_listed = "Not given or not as listed, host owes the advance back";
   if (refundIsOpen(booking.refund_status)) choices.waive_refund = "No refund is owed";
   return choices;
 }

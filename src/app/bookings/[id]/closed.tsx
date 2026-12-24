@@ -8,6 +8,7 @@ const text: Partial<Record<BookingStatus, { guest: string; host: string }>> = {
     guest: "The advance wasn't marked as paid in time, so the slot was released.",
     host: "The guest didn't pay the advance in time. The slot is free again.",
   },
+  completed: { guest: "This booking is completed.", host: "This booking is completed." },
   guest_cancelled: { guest: "You cancelled this booking.", host: "The guest cancelled this booking." },
   host_cancelled: { guest: "The host cancelled this booking.", host: "You cancelled this booking." },
   no_show: {
@@ -15,8 +16,8 @@ const text: Partial<Record<BookingStatus, { guest: string; host: string }>> = {
     host: "You marked that the guest didn't arrive. You keep the advance.",
   },
   not_as_listed: {
-    guest: "Kirayo agreed that the space wasn't as listed.",
-    host: "Kirayo found that the space wasn't as listed.",
+    guest: "Kirayo agreed that you didn't get the space as listed.",
+    host: "Kirayo found that the guest didn't get the space as listed.",
   },
   withdrawn: { guest: "You withdrew this request.", host: "The guest withdrew this request." },
 };
@@ -27,7 +28,7 @@ export function Closed({ booking }: { booking: BookingView }) {
   return (
     <section>
       <h2 className="text-title">{booking.role === "host" ? lines.host : lines.guest}</h2>
-      {booking.close_note && <p className="mt-2 max-w-[60ch]">{booking.close_note}</p>}
+      {booking.close_note && booking.status !== "completed" && <p className="mt-2 max-w-[60ch]">{booking.close_note}</p>}
     </section>
   );
 }
