@@ -5,6 +5,7 @@ if (!url) throw new Error("Set TEST_DATABASE_URL to a database the tests may wip
 process.env.DATABASE_URL = url;
 process.env.APP_SECRET = "test-secret-test-secret-test-secret";
 process.env.SMS_PROVIDER = "test";
+process.env.CRON_SECRET = "test-cron-secret-1";
 process.env.ADMIN_PHONE = "+919800000001";
 
 const { db } = await import("../src/lib/db.ts");

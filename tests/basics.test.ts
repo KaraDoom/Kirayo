@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { form, kitchenFields, podcastFields } from "./helpers.ts";
-import { readEnv } from "../src/lib/env.ts";
+import { readEnv, siteUrl } from "../src/lib/env.ts";
 import { formatInr, formatMinutes, formatTime, isCalendarDate, parsePhone, todayInIndia, weekdayOf } from "../src/lib/format.ts";
 import { missingFields, parseListingForm, paymentSchema } from "../src/lib/listings/schema.ts";
 import { safePath } from "../src/lib/safe-path.ts";
@@ -101,4 +101,13 @@ test("a real site needs a real email provider", () => {
   assert.throws(() => readEnv({ ...real, EMAIL_PROVIDER: "test" }), /EMAIL_PROVIDER must be a real provider/);
   assert.throws(() => readEnv({ ...goodEnv, EMAIL_PROVIDER: "resend" }), /RESEND_API_KEY[\s\S]*EMAIL_FROM/);
   assert.equal(readEnv({ ...goodEnv, EMAIL_PROVIDER: "" }).EMAIL_PROVIDER, undefined);
+});
+
+test("links in emails point at the site they came from", () => {
+  const vercel = { VERCEL_PROJECT_PRODUCTION_URL: "site.example", VERCEL_BRANCH_URL: "branch.example", VERCEL_URL: "one.example" };
+  assert.equal(siteUrl({ ...vercel, VERCEL_ENV: "production" }), "https://site.example");
+  assert.equal(siteUrl({ ...vercel, VERCEL_ENV: "preview" }), "https://branch.example");
+  assert.equal(siteUrl({ ...vercel, VERCEL_ENV: "production", APP_URL: "https://own.example/" }), "https://own.example");
+  assert.equal(siteUrl({ URL: "https://netlify.example" }), "https://netlify.example");
+  assert.equal(siteUrl({}), "http://localhost:3000");
 });

@@ -51,9 +51,9 @@ The tests wipe the database in `TEST_DATABASE_URL`, so never point it at real da
 | `src/lib/listings/` | Listing rules and permissions |
 | `src/lib/bookings/rules.ts` | Start times, deadlines, prices and refunds as plain functions |
 | `src/lib/bookings/` | Each step of a booking, who may take it, and the emails about it |
-| `src/lib/jobs.ts`, `netlify/functions/` | The check that runs every 15 minutes |
+| `src/lib/jobs.ts` | The scheduled check. `netlify/functions/` calls it every 15 minutes, `vercel.json` once a day |
 | `migrations/` | Database changes, applied in name order. Never edit one that has been released |
 
 ## Put it online
 
-[docs/deploy.md](docs/deploy.md) has the steps for a private test site on Netlify, what to try on it, and what is needed before real guests use it.
+[docs/deploy.md](docs/deploy.md) has the steps for a private test site on Vercel or Netlify, what to try on it, and what is needed before real guests use it.

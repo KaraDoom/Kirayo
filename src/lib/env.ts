@@ -3,8 +3,11 @@ import { z } from "zod";
 
 type Source = Record<string, string | undefined>;
 
-/** Where links in emails and messages point. Netlify sets URL by itself. */
-export const siteUrl = (source: Source = process.env) => (source.APP_URL || source.URL || "http://localhost:3000").replace(/\/$/, "");
+/** Where links in emails and messages point. Netlify and Vercel each set their own address by themselves. */
+export function siteUrl(source: Source = process.env): string {
+  const onVercel = source.VERCEL_ENV === "production" ? source.VERCEL_PROJECT_PRODUCTION_URL : source.VERCEL_BRANCH_URL || source.VERCEL_URL;
+  return (source.APP_URL || source.URL || (onVercel && `https://${onVercel}`) || "http://localhost:3000").replace(/\/$/, "");
+}
 
 /** Netlify Database sets NETLIFY_DB_URL by itself. DATABASE_URL wins when both are set. */
 export const databaseUrl = (source: Source = process.env) => source.DATABASE_URL || source.NETLIFY_DB_URL;
@@ -20,6 +23,8 @@ const schema = z.object({
   EMAIL_PROVIDER: z.enum(["test", "resend"], "must name a provider in src/lib/email").optional(),
   EMAIL_FROM: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),
+  // Vercel sends this with its scheduled call. Without it, that call is refused.
+  CRON_SECRET: z.string().min(16, "must be at least 16 characters").or(z.literal("")).optional(),
   ADMIN_PHONE: z
     .string()
     .regex(/^\+91[6-9]\d{9}$/, "must look like +919800000000")

@@ -47,7 +47,7 @@ export const settings = {
     minPhotos: 3,
     maxPhotos: 10,
     maxCharges: 8,
-    maxPhotoUploadBytes: 10 * 1024 * 1024,
+    maxPhotoUploadBytes: 4 * 1024 * 1024,
     resultsPerPage: 24,
   },
 

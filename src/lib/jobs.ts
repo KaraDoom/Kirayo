@@ -7,10 +7,15 @@ import { deliverEmails } from "./email/outbox.ts";
 import { env } from "./env.ts";
 import { addFeesDue } from "./fees.ts";
 
-/** The scheduled call proves itself with a key made from APP_SECRET, so there is no extra secret to set. */
+/**
+ * The scheduled call proves itself with a key. On Netlify it is made from
+ * APP_SECRET, so there is no extra secret to set. Vercel sends CRON_SECRET.
+ */
 export function isJobKey(given: string): boolean {
   const digest = (value: string) => createHmac("sha256", env().APP_SECRET).update(value).digest();
-  return timingSafeEqual(digest(given), digest(digest("kirayo-jobs").toString("hex")));
+  const matches = (key: string) => timingSafeEqual(digest(given), digest(key));
+  const { CRON_SECRET } = env();
+  return matches(digest("kirayo-jobs").toString("hex")) || (!!CRON_SECRET && matches(CRON_SECRET));
 }
 
 /**

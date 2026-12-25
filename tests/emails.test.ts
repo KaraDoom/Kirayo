@@ -158,4 +158,7 @@ test("the scheduled call needs its key", () => {
   assert.equal(isJobKey(process.env.APP_SECRET!), false);
   // The same steps as netlify/functions/deadlines.mts.
   assert.equal(isJobKey(createHmac("sha256", process.env.APP_SECRET!).update("kirayo-jobs").digest("hex")), true);
+  // Vercel sends CRON_SECRET as it is.
+  assert.equal(isJobKey("test-cron-secret-1"), true);
+  assert.equal(isJobKey("test-cron-secret-2"), false);
 });
