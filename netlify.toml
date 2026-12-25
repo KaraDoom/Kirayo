@@ -1,0 +1,7 @@
+# Stops early if a setting is missing, then updates the database and builds.
+[build]
+  command = "npm run build:online"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
