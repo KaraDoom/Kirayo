@@ -95,6 +95,14 @@ test("an online test site needs a long password, and Netlify's database is found
   assert.throws(() => readEnv(rest), /DATABASE_URL is required/);
 });
 
+test("the admin's number can be typed the usual ways", () => {
+  const admin = (ADMIN_PHONE?: string) => readEnv({ ...goodEnv, ADMIN_PHONE }).ADMIN_PHONE;
+  for (const typed of ["+919800000000", "9800000000", "+91 98000 00000", " 919800000000 "]) assert.equal(admin(typed), "+919800000000", typed);
+  assert.equal(admin(""), "");
+  assert.equal(admin(), undefined);
+  assert.throws(() => admin("CHANGE_ME"), /ADMIN_PHONE must be an Indian mobile number/);
+});
+
 test("a real site needs a real email provider", () => {
   const real = { ...goodEnv, NODE_ENV: "production" };
   assert.throws(() => readEnv(real), /EMAIL_PROVIDER must be a real provider/);

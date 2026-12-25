@@ -2,6 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "buildCommand": "npm run build:online",
-  "regions": ["sin1"],
+  "regions": ["iad1"],
   "crons": [{ "path": "/api/jobs/deadlines", "schedule": "30 3 * * *" }]
 }

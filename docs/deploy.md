@@ -7,7 +7,7 @@ Use Vercel or Netlify, not both. Either one runs Kirayo as a private test site, 
 ## A private test site on Vercel
 
 1. **Check the branch.** Open your project, then **Settings**, **Environments**, **Production**, **Branch Tracking**. It should say `main`.
-2. **Create the database.** Open **Storage** and create a **Neon** database. Choose the **Singapore** region, because the site runs there too, and leave **OIDC tokens** off. Connect it to this project with **Production** and **Preview** ticked and no name prefix. That sets `DATABASE_URL` by itself.
+2. **Create the database.** Open **Storage** and create a **Neon** database. Choose the **Washington, D.C.** region, because the site runs there too, and leave **OIDC tokens** off. Connect it to this project with **Production** and **Preview** ticked and no name prefix. That sets `DATABASE_URL` by itself.
 3. **Add these environment variables** under **Settings**, then **Environment Variables**, for Production and Preview.
 
    | Name | Value |
