@@ -1,13 +1,20 @@
 import Link from "next/link";
 import { ListingGrid } from "@/components/listing-card";
+import { Icon } from "@/components/icon";
 import { NoGuarantee, RefundRules } from "@/components/refund-rules";
 import { SearchForm } from "@/components/search-form";
 import { settings } from "@/config/settings";
-import { formatInr } from "@/lib/format";
-import { searchListings } from "@/lib/listings/queries";
+import { areaLabel } from "@/config/areas";
+import { countOf, formatInr } from "@/lib/format";
+import { countLiveListings, searchListings } from "@/lib/listings/queries";
+
+const making = [
+  { type: "podcast", icon: "mic", title: "A podcast", text: "Rooms set up for recording." },
+  { type: "kitchen", icon: "pot", title: "A cooking video", text: "Kitchens ready to cook and shoot in." },
+] as const;
 
 export default async function HomePage() {
-  const { cards } = await searchListings({});
+  const [{ cards }, live] = await Promise.all([searchListings({}), countLiveListings()]);
   const { booking, hostPlan } = settings;
 
   const payments = [
@@ -19,7 +26,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <section className="container-page grid gap-x-16 gap-y-8 py-10 md:py-16 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[5fr_6fr] lg:items-center">
+      <section className="container-page grid gap-x-16 gap-y-8 py-10 md:py-16 lg:grid-cols-[5fr_6fr] lg:items-center">
         <div>
           <h1 className="max-w-[16ch] text-display lg:max-w-[12ch]">Book a podcast room or kitchen studio</h1>
           <p className="mt-5 text-lead text-ink-2">By the hour, in Gurugram and South Delhi.</p>
@@ -27,6 +34,36 @@ export default async function HomePage() {
         <div className="well p-5 sm:p-8">
           <SearchForm />
         </div>
+      </section>
+
+      <section className="container-page py-6 md:py-10">
+        <h2 className="text-page">What are you making?</h2>
+        <ul className="mt-6 grid gap-4 md:grid-cols-2">
+          {making.map(({ type, icon, title, text }) => (
+            <li key={type}>
+              <Link href={`/search?type=${type}`} className="choice-card">
+                <span className="grid size-16 shrink-0 place-items-center rounded-control bg-accent-soft text-accent-soft-ink"><Icon name={icon} size={32} /></span>
+                <span className="min-w-0">
+                  <span className="block text-title font-bold tracking-tight">{title}</span>
+                  <span className="mt-1 block text-ink-2">{text}</span>
+                  {live.byType[type] > 0 && <span className="mt-1 block font-semibold">{countOf(live.byType[type], "space", "spaces")}</span>}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {live.areas.length > 0 && (
+          <>
+            <h3 className="mt-10 text-title">Or start with an area</h3>
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {live.areas.slice(0, 8).map(({ slug, total }) => (
+                <li key={slug}>
+                  <Link href={`/search?area=${slug}`} className="btn btn-small">{areaLabel(slug)} ({total})</Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
 
       <section className="container-page py-14 lg:py-24">
@@ -52,6 +89,7 @@ export default async function HomePage() {
             </li>
           ))}
         </ol>
+        <Link href="/how-it-works" className="btn mt-8">See how it works, step by step</Link>
       </section>
 
       <section className="border-y border-rule bg-paper-2">

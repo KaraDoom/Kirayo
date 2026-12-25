@@ -103,6 +103,12 @@ test("the admin's number can be typed the usual ways", () => {
   assert.throws(() => admin("CHANGE_ME"), /ADMIN_PHONE must be an Indian mobile number/);
 });
 
+test("a real site can text codes through MSG91 once its key and template are set", () => {
+  const real = { ...goodEnv, NODE_ENV: "production", SMS_PROVIDER: "msg91", EMAIL_PROVIDER: "resend", RESEND_API_KEY: "k", EMAIL_FROM: "a@example.com" };
+  assert.throws(() => readEnv(real), /MSG91_AUTH_KEY[\s\S]*MSG91_TEMPLATE_ID/);
+  assert.equal(readEnv({ ...real, MSG91_AUTH_KEY: "k", MSG91_TEMPLATE_ID: "t" }).SMS_PROVIDER, "msg91");
+});
+
 test("a real site needs a real email provider", () => {
   const real = { ...goodEnv, NODE_ENV: "production" };
   assert.throws(() => readEnv(real), /EMAIL_PROVIDER must be a real provider/);

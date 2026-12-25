@@ -201,11 +201,17 @@ export async function similarSpaces(booking: Pick<BookingRow, "listing_id" | "ty
   return rows;
 }
 
-export async function countHostWork(host: User): Promise<{ listings: number; waiting: number }> {
-  const { rows } = await db().query<{ listings: number; waiting: number }>(
+export type HostWork = { listings: number; waiting: number; advances: number; refunds: number };
+
+export async function countHostWork(host: User): Promise<HostWork> {
+  const { rows } = await db().query<HostWork>(
     `select (select count(*)::int from listings where host_id = $1 and status <> 'removed') as listings,
             (select count(*)::int from bookings b join listings l on l.id = b.listing_id
-              where l.host_id = $1 and b.status = 'requested' and b.reply_by > now()) as waiting`,
+              where l.host_id = $1 and b.status = 'requested' and b.reply_by > now()) as waiting,
+            (select count(*)::int from bookings b join listings l on l.id = b.listing_id
+              where l.host_id = $1 and b.status = 'advance_marked' and b.advance_disputed_at is null) as advances,
+            (select count(*)::int from bookings b join listings l on l.id = b.listing_id
+              where l.host_id = $1 and b.refund_status = 'due') as refunds`,
     [host.id],
   );
   return rows[0]!;

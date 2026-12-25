@@ -24,7 +24,7 @@ export default async function EditListingPage({ params }: PageProps<"/host/listi
   const canSubmit = listing.status === "draft" || listing.status === "changes_needed";
 
   return (
-    <Page title={listing.title} intro={<p>{listingTypes[listing.type]}, {areaLabel(listing.area)}</p>}>
+    <Page back={{ href: "/host", label: "Your spaces" }} title={listing.title} intro={<p>{listingTypes[listing.type]}, {areaLabel(listing.area)}</p>}>
       <div className="max-w-3xl">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <StatusTag status={listing.status} />

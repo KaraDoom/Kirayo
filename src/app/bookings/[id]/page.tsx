@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookingPrice } from "@/components/booking-price";
+import { BookingProgress } from "@/components/booking-progress";
 import { ListingGrid } from "@/components/listing-card";
 import { Page } from "@/components/page";
 import { BookingTag, DemoTag } from "@/components/status-tag";
@@ -19,6 +20,12 @@ import { BookingReview } from "./review";
 
 export const metadata: Metadata = { title: "Booking" };
 
+const listOf = {
+  guest: { href: "/bookings", label: "My bookings" },
+  host: { href: "/host/requests", label: "Requests" },
+  admin: { href: "/admin/bookings", label: "Bookings" },
+};
+
 const needsAnotherSpace: BookingStatus[] = ["declined", "expired", "host_cancelled"];
 
 export default async function BookingPage({ params }: PageProps<"/bookings/[id]">) {
@@ -30,7 +37,7 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
   const similar = booking.role === "guest" && needsAnotherSpace.includes(booking.status) ? await similarSpaces(booking) : null;
 
   return (
-    <Page title={booking.listing_title} intro={<p>{formatSlot(booking.starts_at, booking.ends_at)}</p>}>
+    <Page back={listOf[booking.role]} title={booking.listing_title} intro={<p>{formatSlot(booking.starts_at, booking.ends_at)}</p>}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <BookingTag status={booking.status} />
         {booking.is_demo && <DemoTag />}
@@ -38,6 +45,7 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
           See the space
         </Link>
       </div>
+      <BookingProgress status={booking.status} />
       <div className="mt-8 grid gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)]">
         <div className="grid min-w-0 content-start gap-14">
           {booking.role === "guest" && <GuestSteps booking={booking} now={now} />}

@@ -72,7 +72,8 @@ A booking can be marked as completed, reviewed or reported for damage only after
 
 Make a second project with its own database. Never use `private-test` there.
 
-- **SMS:** choose a provider. Someone has to add it in `src/lib/sms`. The app refuses to start on a real site without one.
+- **SMS:** open an [MSG91](https://msg91.com) account. Indian rules need your business registered on a telecom operator's DLT site first, with an approved sender name and code message. Add an OTP template with that wording to MSG91. Set `SMS_PROVIDER` to `msg91`, `MSG91_AUTH_KEY` to the key and `MSG91_TEMPLATE_ID` to the template. If the key is limited to certain IP addresses, turn that off, because Vercel's addresses change. Try one real sign-in before you tell anyone. Another provider can be added in `src/lib/sms`.
+- **Settings:** use a new `APP_SECRET` and `CRON_SECRET`, leave out `TEST_PASSWORD`, and put your real number in `ADMIN_PHONE` before the first sign-in.
 - **Email:** make a Resend account and verify your domain. Set `EMAIL_PROVIDER` to `resend`, `RESEND_API_KEY` to the key, and `EMAIL_FROM` to an address on that domain, like `Kirayo <bookings@example.com>`.
 - **Terms:** have a lawyer review the terms and refund rules, then remove the draft notice in `src/app/terms/page.tsx`.
 - **Backups:** check how long your database plan keeps them.

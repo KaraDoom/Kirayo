@@ -1,5 +1,5 @@
 /* Hallmark · shape: Feature Stack · genre: editorial · theme: Ink (deal 3/3, seed book-podcast-rooms-kitchen-2441·ef7fea08·2026-12-24·r0) · job: book · draw: f3fcc4
- * hero: Counter · nav: edge-aligned bar with a menu on phones · footer: index columns · imagery: the hosts' own listing photos · signature: the search desk, set large as the hero · ink: paper
+ * hero: Counter · nav: left sidebar that folds to icons, a drawer below 80rem · footer: index columns · imagery: the hosts' own listing photos · signature: the search desk, set large as the hero · ink: paper
  * axes: light/grotesk-sans/chromatic-teal · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V4 · weakest: S, led with the real search fields and the real payment steps instead of claims */
 /* Hallmark · waive 22 · ink and greys at zero chroma · Kirayo's price desk is printed in plain black so teal can mean open or checked */
@@ -20,6 +20,7 @@
   --color-accent-soft-ink: oklch(27% 0.045 190);
   --color-warn-soft: oklch(94% 0.06 85);
   --color-warn-ink: oklch(36% 0.07 70);
+  --color-scrim: oklch(16% 0 0 / 0.45);
   --color-error: oklch(50% 0.19 27);
   --color-error-soft: oklch(96% 0.02 27);
 
@@ -122,6 +123,55 @@
     .link:hover { text-decoration-color: var(--color-accent); text-decoration-thickness: 2px; }
     .btn:hover:not(:disabled) { background: var(--color-paper-3); }
     .btn-primary:hover:not(:disabled) { background: var(--color-ink-2); }
+  }
+  .choice-card {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    height: 100%;
+    padding: 1.25rem;
+    border: 1px solid var(--color-edge);
+    border-radius: var(--radius-card);
+    transition: background-color 160ms var(--ease-out);
+  }
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-control);
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 44px;
+    padding-inline: 0.75rem;
+    border-radius: var(--radius-control);
+  }
+  .nav-item[aria-current="page"] { background: var(--color-paper-3); }
+  .nav-item:focus-visible, .icon-btn:focus-visible { outline-offset: -2px; }
+  @media (hover: hover) and (pointer: fine) {
+    .nav-item:hover, .icon-btn:hover { background: var(--color-paper-3); }
+    .choice-card:hover { background: var(--color-paper-2); }
+  }
+  .drawer {
+    width: min(18rem, 85vw);
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding-left: env(safe-area-inset-left);
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    overscroll-behavior: contain;
+    transition: transform 220ms var(--ease-out);
+  }
+  .drawer::backdrop { background: var(--color-scrim); }
+  @starting-style {
+    .drawer[open] { transform: translateX(-100%); }
   }
   .input {
     width: 100%;

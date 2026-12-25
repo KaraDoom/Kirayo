@@ -6,7 +6,7 @@ import {
 import type { User } from "../src/lib/auth.ts";
 import { listAdminBookings, listBookingEvents } from "../src/lib/bookings/admin.ts";
 import { acceptBooking, declineBooking } from "../src/lib/bookings/manage.ts";
-import { getBooking, listGuestBookings, privateFieldsFor, type Role } from "../src/lib/bookings/queries.ts";
+import { countHostWork, getBooking, listGuestBookings, privateFieldsFor, type Role } from "../src/lib/bookings/queries.ts";
 import { refundIfGuestCancels } from "../src/lib/bookings/rules.ts";
 import { bookingStatuses, type BookingStatus, type RefundStatus } from "../src/lib/bookings/status.ts";
 import {
@@ -274,4 +274,21 @@ test("a UPI change after accepting doesn't redirect the guest's payment", async 
   const id = await reach("accepted");
   await savePaymentDetails(host, listing, { upi_id: "changed@bank", upi_name: "Someone Else" });
   assert.equal((await getBooking(id, guest))!.payment!.upi_id, SECRET_UPI);
+});
+
+test("a host sees how much is waiting for them, and nobody else's", async () => {
+  const work = async (person: User) => {
+    const { waiting, advances, refunds } = await countHostWork(person);
+    return [waiting, advances, refunds];
+  };
+  const id = await requestSlot(guest, listing);
+  assert.deepEqual(await work(host), [1, 0, 0]);
+  await acceptBooking(host, id, true);
+  assert.deepEqual(await work(host), [0, 0, 0]);
+  await markAdvancePaid(guest, id, "UTR 1234 5678");
+  assert.deepEqual(await work(host), [0, 1, 0]);
+  await confirmAdvance(host, id);
+  await cancelAsHost(host, id, "The power is out");
+  assert.deepEqual(await work(host), [0, 0, 1]);
+  assert.deepEqual(await work(guest), [0, 0, 0]);
 });

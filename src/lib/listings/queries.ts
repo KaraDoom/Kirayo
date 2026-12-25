@@ -172,6 +172,21 @@ export async function searchListings(filters: SearchFilters): Promise<{ total: n
   return { total: count.rows[0]!.total, cards: rows };
 }
 
+/** How many live spaces there are, for the links on the home page. Areas with the most come first. */
+export async function countLiveListings(): Promise<{ byType: Record<ListingType, number>; areas: { slug: string; total: number }[] }> {
+  const { rows } = await db().query<{ type: ListingType; area: string; total: number }>(
+    `select l.type, l.area, count(*)::int as total from listings l where l.status = 'live' and ${hostIsActive} group by l.type, l.area`,
+  );
+  const byType = { podcast: 0, kitchen: 0 };
+  const byArea = new Map<string, number>();
+  for (const { type, area, total } of rows) {
+    byType[type] += total;
+    byArea.set(area, (byArea.get(area) ?? 0) + total);
+  }
+  const areas = [...byArea].map(([slug, total]) => ({ slug, total })).sort((a, b) => b.total - a.total || a.slug.localeCompare(b.slug));
+  return { byType, areas };
+}
+
 export async function getPhoto(id: string, size: "large" | "small", viewer: () => Promise<User | null>) {
   if (!isId(id)) return null;
   const { rows } = await db().query<{ bytes: Buffer; status: ListingStatus; host_id: string }>(

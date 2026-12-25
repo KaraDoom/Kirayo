@@ -4,7 +4,8 @@ import { Page } from "@/components/page";
 import { DemoTag, StatusTag } from "@/components/status-tag";
 import { areaLabel } from "@/config/areas";
 import { settings } from "@/config/settings";
-import { formatInr } from "@/lib/format";
+import { countHostWork } from "@/lib/bookings/queries";
+import { countOf, formatInr } from "@/lib/format";
 import { listHostListings } from "@/lib/listings/queries";
 import { listingTypes } from "@/lib/listings/schema";
 import { requireUser } from "@/lib/session";
@@ -12,7 +13,8 @@ import { requireUser } from "@/lib/session";
 export const metadata: Metadata = { title: "Your spaces" };
 
 export default async function HostPage() {
-  const listings = await listHostListings(await requireUser("/host"));
+  const user = await requireUser("/host");
+  const listings = await listHostListings(user);
   const { monthlyFeeInr, startsAfterCompletedBookings } = settings.hostPlan;
 
   if (listings.length === 0) {
@@ -36,9 +38,22 @@ export default async function HostPage() {
     );
   }
 
+  const work = await countHostWork(user);
+  const todo = [
+    work.waiting && `${countOf(work.waiting, "request", "requests")} to answer`,
+    work.advances && `${countOf(work.advances, "advance", "advances")} to confirm`,
+    work.refunds && `${countOf(work.refunds, "refund", "refunds")} to send`,
+  ].filter(Boolean);
+
   return (
     <Page title="Your spaces">
-      <Link href="/host/new" className="btn btn-primary mb-8">
+      {todo.length > 0 && (
+        <div className="well mb-8 flex flex-wrap items-center justify-between gap-4 p-5">
+          <p className="text-lead font-semibold">You have {todo.join(", ")}.</p>
+          <Link href="/host/requests" className="btn btn-primary">Open requests</Link>
+        </div>
+      )}
+      <Link href="/host/new" className="btn mb-8">
         List another space
       </Link>
       <ul className="ruled">
