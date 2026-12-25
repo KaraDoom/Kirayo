@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { parsePhone } from "./format.ts";
 
 type Source = Record<string, string | undefined>;
 
@@ -27,8 +28,8 @@ const schema = z.object({
   CRON_SECRET: z.string().min(16, "must be at least 16 characters").or(z.literal("")).optional(),
   ADMIN_PHONE: z
     .string()
-    .regex(/^\+91[6-9]\d{9}$/, "must look like +919800000000")
-    .or(z.literal(""))
+    .transform((value) => (value.trim() ? (parsePhone(value) ?? value) : ""))
+    .refine((value) => value === "" || parsePhone(value) !== null, "must be an Indian mobile number, like +919800000000")
     .optional(),
   NODE_ENV: z.string().optional(),
 });
