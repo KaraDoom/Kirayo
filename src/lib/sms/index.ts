@@ -1,5 +1,6 @@
 import "server-only";
 import { env } from "../env.ts";
+import { msg91Provider } from "./msg91-provider.ts";
 import { testProvider } from "./test-provider.ts";
 
 /**
@@ -16,6 +17,7 @@ export type SmsProvider = {
 const providers: Record<ReturnType<typeof env>["SMS_PROVIDER"], SmsProvider> = {
   test: testProvider,
   "private-test": testProvider,
+  msg91: msg91Provider,
 };
 
 // env() refuses "test" in production. "private-test" is allowed there because

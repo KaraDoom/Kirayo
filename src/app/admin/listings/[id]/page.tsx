@@ -38,7 +38,7 @@ export default async function ReviewPage({ params }: PageProps<"/admin/listings/
   };
 
   return (
-    <Page title={listing.title} intro={<p>{listingTypes[listing.type]}, {areaLabel(listing.area)}</p>}>
+    <Page back={{ href: "/admin/listings", label: "Listing approvals" }} title={listing.title} intro={<p>{listingTypes[listing.type]}, {areaLabel(listing.area)}</p>}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <StatusTag status={listing.status} />
         {listing.is_demo && <DemoTag />}

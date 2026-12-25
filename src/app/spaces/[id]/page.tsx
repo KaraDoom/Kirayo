@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { ListingDetails, PriceList } from "@/components/listing-details";
+import { BackLink } from "@/components/page";
 import { Photo } from "@/components/photo";
 import { Reviews } from "@/components/reviews";
 import { NoGuarantee, RefundRules } from "@/components/refund-rules";
@@ -44,6 +45,7 @@ export default async function ListingPage({ params }: PageProps<"/spaces/[id]">)
         </p>
       )}
 
+      <BackLink href="/search">All spaces</BackLink>
       <h1 className="max-w-[24ch] text-page">{listing.title}</h1>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
         <p className="text-lead text-ink-2">

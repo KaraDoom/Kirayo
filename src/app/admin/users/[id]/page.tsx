@@ -27,7 +27,7 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/users/
     : { restore: "Restore" };
 
   return (
-    <Page title={user.name ?? "No name yet"} intro={<p>{formatPhone(user.phone)}{user.email && `, ${user.email}`}</p>}>
+    <Page back={{ href: "/admin/users", label: "People" }} title={user.name ?? "No name yet"} intro={<p>{formatPhone(user.phone)}{user.email && `, ${user.email}`}</p>}>
       {user.is_admin ? <span className="tag tag-on">Admin</span> : <UserTag status={user.status} />}
       <div className="mt-10 grid gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)]">
         <div className="grid min-w-0 content-start gap-14">

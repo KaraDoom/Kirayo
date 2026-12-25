@@ -18,8 +18,10 @@ const schema = z.object({
   APP_SECRET: z.string("is required").min(32, "must be at least 32 characters"),
   // "test" is for one computer. "private-test" is for a test site online: nobody
   // gets a code without TEST_PASSWORD.
-  SMS_PROVIDER: z.enum(["test", "private-test"], "must name a provider in src/lib/sms"),
+  SMS_PROVIDER: z.enum(["test", "private-test", "msg91"], "must name a provider in src/lib/sms"),
   TEST_PASSWORD: z.string().optional(),
+  MSG91_AUTH_KEY: z.string().optional(),
+  MSG91_TEMPLATE_ID: z.string().optional(),
   // Without one, emails are saved for admins to read and nothing is sent.
   EMAIL_PROVIDER: z.enum(["test", "resend"], "must name a provider in src/lib/email").optional(),
   EMAIL_FROM: z.string().optional(),
@@ -52,6 +54,11 @@ export function readEnv(source: Source = process.env): Env {
   if (source.EMAIL_PROVIDER === "resend") {
     if (!source.RESEND_API_KEY) problems.push("RESEND_API_KEY is required when EMAIL_PROVIDER is resend");
     if (!source.EMAIL_FROM?.includes("@")) problems.push("EMAIL_FROM must be an address like Kirayo <bookings@example.com>");
+  }
+  if (source.SMS_PROVIDER === "msg91") {
+    for (const name of ["MSG91_AUTH_KEY", "MSG91_TEMPLATE_ID"]) {
+      if (!source[name]) problems.push(`${name} is required when SMS_PROVIDER is msg91`);
+    }
   }
   if (source.SMS_PROVIDER === "private-test" && (source.TEST_PASSWORD ?? "").length < 16) {
     problems.push("TEST_PASSWORD must be at least 16 characters when SMS_PROVIDER is private-test");

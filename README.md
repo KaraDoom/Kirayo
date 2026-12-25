@@ -46,7 +46,7 @@ The tests wipe the database in `TEST_DATABASE_URL`, so never point it at real da
 | --- | --- |
 | `src/config/settings.ts` | Every fee, percentage, deadline, gap and limit |
 | `src/config/areas.ts` | The areas people can search |
-| `src/lib/sms/` | The SMS provider. `index.ts` says how to add a real one |
+| `src/lib/sms/` | The SMS provider, MSG91 on a real site. `index.ts` says how to add another |
 | `src/lib/email/` | The email provider and the queue of emails. `index.ts` says how to add another provider |
 | `src/lib/listings/` | Listing rules and permissions |
 | `src/lib/bookings/rules.ts` | Start times, deadlines, prices and refunds as plain functions |
